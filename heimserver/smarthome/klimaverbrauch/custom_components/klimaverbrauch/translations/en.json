@@ -70,13 +70,15 @@
             "name": "Name",
             "energy_sensor": "Energy meter (kWh)",
             "current_sensor": "Operating current (A)",
-            "climate_entity": "Climate entity"
+            "climate_entity": "Climate entity",
+            "room_temp_sensor": "Room temperature sensor"
           },
           "data_description": {
             "name": "e.g. Bedroom",
             "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
             "current_sensor": "Optional. Enables a current power reading in watts.",
-            "climate_entity": "Required for multi-split: used to detect which indoor units are running."
+            "climate_entity": "Required for multi-split: used to detect which indoor units are running.",
+            "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading."
           }
         },
         "reconfigure": {
@@ -85,13 +87,15 @@
             "name": "Name",
             "energy_sensor": "Energy meter (kWh)",
             "current_sensor": "Operating current (A)",
-            "climate_entity": "Climate entity"
+            "climate_entity": "Climate entity",
+            "room_temp_sensor": "Room temperature sensor"
           },
           "data_description": {
             "name": "e.g. Bedroom",
             "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
             "current_sensor": "Optional. Enables a current power reading in watts.",
-            "climate_entity": "Required for multi-split: used to detect which indoor units are running."
+            "climate_entity": "Required for multi-split: used to detect which indoor units are running.",
+            "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading."
           }
         }
       },
@@ -146,6 +150,9 @@
       },
       "heat_day": {
         "name": "Heat today (estimate)"
+      },
+      "room_temp": {
+        "name": "Room temperature"
       }
     }
   }

@@ -1,23 +1,37 @@
 type: markdown
-title: Klimaanlagen – Stromverbrauch
+title: Klimaanlagen
 content: |
   {%- macro wert(d, endung, einheit, nk=2) -%}
   {%- set e = device_entities(d) | select('search', '_' ~ endung ~ '$') | first | default('') -%}
-  {%- if e and states(e) | is_number -%}{{ states(e) | float | round(nk) }} {{ einheit }}{%- else -%}–{%- endif -%}
+  {%- if e and states(e) | is_number -%}{{ states(e) | float | round(nk) }}{{ ' ' ~ einheit if einheit }}{%- else -%}–{%- endif -%}
+  {%- endmacro -%}
+  {%- macro attr(d, endung, name) -%}
+  {%- set e = device_entities(d) | select('search', '_' ~ endung ~ '$') | first | default('') -%}
+  {{- state_attr(e, name) if e else none -}}
   {%- endmacro -%}
   {%- macro gestern(d) -%}
   {%- set e = device_entities(d) | select('search', '_energie_heute$') | first | default('') -%}
   {%- set g = state_attr(e, 'gestern_kwh') if e else none -%}
   {%- if g is number -%}{{ g | round(2) }} kWh{%- else -%}–{%- endif -%}
   {%- endmacro -%}
+  {%- set modi = {'heat': '🔥 Heizen', 'cool': '❄️ Kühlen', 'dry': '💧 Trocknen', 'fan_only': '🌀 Lüften', 'auto': 'Auto', 'heat_cool': 'Auto', 'off': 'aus'} -%}
   {%- set anlagen = integration_entities('klimaverbrauch') | map('device_id') | reject('none') | unique | list -%}
   {%- set gesamt = anlagen | select('is_device_attr', 'model', 'Summe') | first | default('') -%}
-  {%- set einzeln = anlagen | reject('is_device_attr', 'model', 'Summe') | list %}
-  | Anlage | Leistung | Heute | Gestern | Monat | Jahr |
-  |:--|--:|--:|--:|--:|--:|
-  {% for d in einzeln + ([gesamt] if gesamt else []) -%}
+  {%- set einzeln = anlagen | reject('is_device_attr', 'model', 'Summe') | list -%}
+  {%- set alle = einzeln + ([gesamt] if gesamt else []) %}
+  | Raum | Ist | Soll | Betrieb | Leistung | COP* |
+  |:--|--:|--:|:--|--:|--:|
+  {% for d in alle -%}
   {%- set b = '**' if d == gesamt else '' -%}
-  | {{ b }}{{ 'Gesamt' if d == gesamt else device_attr(d, 'name') }}{{ b }} | {{ b }}{{ wert(d, 'leistung', 'W', 0) }}{{ b }} | {{ b }}{{ wert(d, 'energie_heute', 'kWh') }}{{ b }} | {{ b }}{{ gestern(d) }}{{ b }} | {{ b }}{{ wert(d, 'energie_diesen_monat', 'kWh', 1) }}{{ b }} | {{ b }}{{ wert(d, 'energie_dieses_jahr', 'kWh', 0) }}{{ b }} |
+  {%- set soll = attr(d, 'raumtemperatur', 'soll') -%}
+  {%- set modus = attr(d, 'raumtemperatur', 'betriebsart') -%}
+  | {{ b }}{{ 'Gesamt' if d == gesamt else device_attr(d, 'name') }}{{ b }} | {{ wert(d, 'raumtemperatur', '°C', 1) if d != gesamt }} | {{ (soll | float | round(1) ~ ' °C') if soll | is_number else '' }} | {{ modi.get(modus, modus) if modus not in ['None', ''] else '' }} | {{ b }}{{ wert(d, 'leistung', 'W', 0) }}{{ b }} | {{ b }}{{ wert(d, 'cop_jetzt_schatzung', '', 1) }}{{ b }} |
+  {% endfor %}
+  | Verbrauch | Heute | Gestern | Monat | Jahr |
+  |:--|--:|--:|--:|--:|
+  {% for d in alle -%}
+  {%- set b = '**' if d == gesamt else '' -%}
+  | {{ b }}{{ 'Gesamt' if d == gesamt else device_attr(d, 'name') }}{{ b }} | {{ b }}{{ wert(d, 'energie_heute', 'kWh') }}{{ b }} | {{ b }}{{ gestern(d) }}{{ b }} | {{ b }}{{ wert(d, 'energie_diesen_monat', 'kWh', 1) }}{{ b }} | {{ b }}{{ wert(d, 'energie_dieses_jahr', 'kWh', 0) }}{{ b }} |
   {% endfor -%}
   {%- if gesamt %}
   {%- set kosten = device_entities(gesamt) | select('search', '_kosten_heute$') | list %}
@@ -30,7 +44,7 @@ content: |
 
   🌡️ **Außen heute:** Ø {{ wert(gesamt, 'aussentemperatur_tagesmittel', '°C', 1) }} · Heizgradtage {{ wert(gesamt, 'heizgradtage_heute', '', 1) }}
 
-  ♨️ **COP (Schätzung):** jetzt {{ wert(gesamt, 'cop_jetzt_schatzung', '', 1) }} · heute Ø {{ wert(gesamt, 'cop_heute_schatzung', '', 1) }} · Wärme heute ≈ {{ wert(gesamt, 'warme_heute_schatzung', 'kWh', 1) }}
+  ♨️ **COP* heute:** Ø {{ wert(gesamt, 'cop_heute_schatzung', '', 1) }} · Wärme heute ≈ {{ wert(gesamt, 'warme_heute_schatzung', 'kWh', 1) }}
   {%- if states(faktor) | is_number %}
 
   📈 **Verbrauch je Gradtag:** {{ states(faktor) | float | round(2) }} kWh (aus {{ state_attr(faktor, 'ausgewertete_tage') }} Tagen) · nach Außentemperatur bis jetzt zu erwarten: ≈ {{ state_attr(faktor, 'erwartet_heute_kwh') }} kWh
@@ -48,7 +62,8 @@ content: |
   {%- set dt = as_datetime(t.datum) -%}
   | {{ ['Mo','Di','Mi','Do','Fr','Sa','So'][dt.weekday()] }} {{ dt.strftime('%d.%m.') }} | {{ t.kwh | round(2) }} kWh | {{ t.temp ~ ' °C' if t.temp is defined else '–' }} | {{ gt | round(1) if t.temp is defined else '–' }} | {{ (t.kwh / gt) | round(2) if gt >= 0.5 else '–' }} | {{ t.cop | round(1) if t.cop is defined else '–' }} |
   {% endfor %}
-  <small>* COP geschätzt aus Außentemperatur, keine Messung</small>
   {%- endif %}
   {%- endif %}
   {%- endif %}
+
+  <small>Ist = Raumsensor (z. B. X-Sense) · * COP geschätzt aus Außen- und Raumtemperatur, keine Messung</small>

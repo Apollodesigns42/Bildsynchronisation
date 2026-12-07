@@ -1,7 +1,7 @@
 # Klima-Verbrauch
 
 Eine eigene Home-Assistant-Integration, die den Stromverbrauch der Klimaanlagen zeigt:
-- **aktuell** in Watt
+- **aktuell** in Watt, dazu die **echte Raumtemperatur** von einem eigenen Sensor (z. B. X-Sense), Solltemperatur und Betriebsart
 - **heute, gestern, diesen Monat, dieses Jahr** in kWh, dazu die Kosten
 - im **Verhältnis zur Außentemperatur**: Tagesmittel, Heizgradtage und *Verbrauch je Gradtag*
 - einen **geschätzten COP** und die daraus geschätzte abgegebene Wärme
@@ -41,11 +41,18 @@ Bei einer Multisplit-Anlage meldet **jedes laufende Innengerät den Verbrauch de
 
 Beim Wechsel, welches Gerät gerade läuft, kann ein angefangener 0,25-kWh-Schritt einmal zu viel oder zu wenig zählen. Über einen Monat fällt das kaum ins Gewicht. Genau wird es nur mit einem eigenen Zwischenstecker oder Zähler in der Zuleitung des Außengeräts.
 
+## Raumtemperatur
+
+Die Klimaanlage misst die Temperatur oben an der Wand, in der angesaugten Luft. Beim Heizen ist es dort deutlich wärmer als auf Sitz- oder Betthöhe, je nach Heizleistung 3 bis 7 Grad. Die Regelung gleicht das intern aus, die Anzeige aber nicht. Deshalb kann pro Klimaanlage ein **Raumtemperatur-Sensor** eingetragen werden, z. B. der X-Sense im Raum. Er wird verwendet:
+- für die Spalte **Ist** in der Übersichtskarte, neben **Soll** und **Betriebsart** der Klimaanlage
+- für die **COP-Schätzung** dieses Raums
+
 ## COP (Schätzung)
 
 Der COP ist das Verhältnis von abgegebener Wärme zu verbrauchtem Strom. Die Wärme misst die Anlage nicht, deshalb **schätzt** Klima-Verbrauch den COP mit einem Modell:
 - Grundlage ist der Carnot-Wirkungsgrad zwischen Raum und Außenluft, mit typischen Temperaturabständen an den Wärmetauschern.
 - Davon wird ein Gütegrad von 50 % angesetzt.
+- Als Raumtemperatur dient der Raumsensor. Ohne Sensor wird die Raumtemperatur aus den Einstellungen angenommen.
 - Bei 21 °C innen ergibt das etwa COP 4,2 bei +10 °C, 3,7 bei +5 °C, 3,3 bei 0 °C und 3,0 bei −5 °C.
 - Beim Kühlen wird entsprechend die Kältezahl (EER) geschätzt.
 
@@ -69,20 +76,23 @@ Dann in Home Assistant:
    - **Strompreis** in €/kWh
    - **Multisplit:** einschalten, wenn die Innengeräte an einem Außengerät hängen
    - **Heizgrenze** 15 °C, **Kühlgrenze** 22 °C
-   - **Raumtemperatur für die COP-Schätzung:** z. B. 21 °C
+   - **Raumtemperatur für die COP-Schätzung:** z. B. 21 °C. Sie wird nur für Räume ohne eigenen Raumsensor verwendet.
    - **Spannung** 230 V, **cos φ** 0,95
 3. Bei der Integration auf **„Klimaanlage hinzufügen“** klicken, je Anlage einmal:
    - **Name:** `Klima Schlafzimmer` bzw. `Klima Kinderzimmer`
    - **Energiezähler:** *Energy Usage Total* der Anlage
    - **Betriebsstrom:** *Operating Current*. Bei Multisplit nur bei der Anlage eintragen, bei der er aktiviert ist.
    - **Klimagerät:** die `climate.…`-Entität der Anlage
+   - **Raumtemperatur-Sensor:** der X-Sense im selben Raum
 
 Gezählt wird ab der Einrichtung. Werte aus der Zeit davor gibt es nicht.
 
 ## Was entsteht
 
 **Je Klimaanlage**, z. B. `sensor.klima_schlafzimmer_…`:
-- `…_leistung` (W), nur wenn ein Betriebsstrom-Sensor eingetragen ist
+- `…_raumtemperatur` (°C) vom Raumsensor, mit den Attributen `soll`, `betriebsart` und `anzeige_klimaanlage`
+- `…_leistung` (W), nur wenn ein Betriebsstrom-Sensor eingetragen ist. Bei Multisplit wird sie auf die laufenden Räume verteilt.
+- `…_cop_jetzt_schatzung`, nur wenn ein Außensensor eingetragen ist
 - `…_energie_heute` (kWh), mit den Attributen `gestern_kwh` und `kosten_eur`
 - `…_energie_diesen_monat` und `…_energie_dieses_jahr`
 
@@ -108,11 +118,13 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 
 ## Dashboard
 
-- **`karte-uebersicht.yaml`:** eine Markdown-Karte mit Tabelle, Kosten, Außentemperatur und den letzten 7 Tagen. Sie findet alle Sensoren von selbst. Einfügen über *Dashboard bearbeiten → + → Karte hinzufügen → Markdown → Code-Editor anzeigen*.
+- **`karte-uebersicht.yaml`:** eine Markdown-Karte mit Ist-, Soll-Temperatur, Betrieb, Leistung und COP je Raum, dazu Verbrauch, Kosten, Außentemperatur und den letzten 7 Tagen. Sie findet alle Sensoren von selbst. Einfügen über *Dashboard bearbeiten → + → Karte hinzufügen → Markdown → Code-Editor anzeigen*.
 - **`karten-diagramme.yaml`:** drei Diagramme mit dem Verbrauch pro Tag, dem Verbrauch pro Monat und dem Verbrauch im Vergleich zur Außentemperatur. Jede Karte über *Manuell* einzeln einfügen.
 - **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Auf 1.2:** Bei jeder Klimaanlage über *⋮ → Neu konfigurieren* den **Raumtemperatur-Sensor** eintragen und die neue `karte-uebersicht.yaml` übernehmen.
 
 **Von 1.0 auf 1.1 bei Multisplit:**
 1. Nach dem Aktualisieren bei der Integration auf *Konfigurieren* gehen und **Multisplit** einschalten.

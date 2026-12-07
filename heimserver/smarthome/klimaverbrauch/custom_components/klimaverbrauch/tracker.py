@@ -28,6 +28,7 @@ from .const import (
     CONF_OUTDOOR,
     CONF_POWER_FACTOR,
     CONF_PRICE,
+    CONF_ROOM_TEMP,
     CONF_VOLTAGE,
     COP_DELTA_AUSSEN,
     COP_DELTA_INNEN,
@@ -103,6 +104,7 @@ class Tracker:
                 "energy": sub.data[CONF_ENERGY],
                 "current": sub.data.get(CONF_CURRENT) or None,
                 "climate": sub.data.get(CONF_CLIMATE) or None,
+                "room": sub.data.get(CONF_ROOM_TEMP) or None,
             }
             for sid, sub in entry.subentries.items()
             if sub.subentry_type == SUBENTRY_TYPE
@@ -153,6 +155,7 @@ class Tracker:
 
         watched = [u["current"] for u in self.units.values() if u["current"]]
         watched += [u["climate"] for u in self.units.values() if u["climate"]]
+        watched += [u["room"] for u in self.units.values() if u["room"]]
         if watched:
             self._unsubs.append(
                 async_track_state_change_event(self.hass, watched, self._on_other)
@@ -216,20 +219,25 @@ class Tracker:
     def _running_units(self) -> list[str]:
         return [sid for sid in self.units if self.running(sid)]
 
+    def _climate_mode(self, sid: str) -> str | None:
+        climate = self.units[sid]["climate"]
+        state = self.hass.states.get(climate) if climate else None
+        if state is None or state.state in NOT_RUNNING:
+            return None
+        action = str(state.attributes.get("hvac_action") or "")
+        value = action if action in ("heating", "cooling") else state.state
+        if value in ("heat", "heating"):
+            return "heat"
+        if value in ("cool", "cooling", "dry"):
+            return "cool"
+        return None
+
+    def unit_mode(self, sid: str) -> str | None:
+        return self._climate_mode(sid) or self.mode()
+
     def mode(self) -> str | None:
         """heat, cool oder None – aus den Klimageräten, sonst aus der Außentemperatur."""
-        modes = set()
-        for sid in self._running_units():
-            climate = self.units[sid]["climate"]
-            state = self.hass.states.get(climate) if climate else None
-            if state is None:
-                continue
-            action = str(state.attributes.get("hvac_action") or "")
-            value = action if action in ("heating", "cooling") else state.state
-            if value in ("heat", "heating"):
-                modes.add("heat")
-            elif value in ("cool", "cooling", "dry"):
-                modes.add("cool")
+        modes = {m for m in (self._climate_mode(sid) for sid in self.units) if m}
         if len(modes) == 1:
             return modes.pop()
         temp = self.outdoor_now()
@@ -294,13 +302,16 @@ class Tracker:
             units[sid]["month"] += part
             units[sid]["year"] += part
         self.data["counter"] += delta
-        cop = self.cop_now()
-        if cop is not None:
-            heat = self.data["heat"]
-            heat["day"] += delta * cop
-            heat["day_el"] += delta
-            heat["month"] += delta * cop
-            heat["month_el"] += delta
+        heat = self.data["heat"]
+        for sid, share in shares.items():
+            cop = self.cop_unit(sid)
+            if cop is None:
+                continue
+            part = delta * share
+            heat["day"] += part * cop
+            heat["day_el"] += part
+            heat["month"] += part * cop
+            heat["month_el"] += part
 
     # -------------------------------------------------------------- Leistung
 
@@ -396,25 +407,58 @@ class Tracker:
 
     # ------------------------------------------------------------------- COP
 
-    def cop_now(self) -> float | None:
+    # Raumtemperatur: externer Sensor (z. B. X-Sense), sonst die Annahme aus
+    # den Einstellungen. Die Anzeige der Klimaanlage selbst ist beim Heizen
+    # deutlich zu hoch und wird bewusst nicht verwendet.
+
+    def room_temp(self, sid: str) -> float | None:
+        entity = self.units[sid]["room"]
+        return _float(self.hass.states.get(entity)) if entity else None
+
+    def _room_or_default(self, sid: str) -> float:
+        temp = self.room_temp(sid)
+        return temp if temp is not None else self.indoor_temp
+
+    def climate_attr(self, sid: str, attr: str) -> Any:
+        climate = self.units[sid]["climate"]
+        state = self.hass.states.get(climate) if climate else None
+        if state is None:
+            return None
+        return state.state if attr == "state" else state.attributes.get(attr)
+
+    def _cop(self, room: float, mode: str | None) -> float | None:
         """Geschätzter COP (Heizen) bzw. EER (Kühlen) aus Außen- und Raumtemperatur.
 
         Modell: Carnot-Wirkungsgrad mal Gütegrad, mit typischen Abständen von
         Verflüssigungs- und Verdampfungstemperatur zur Luft. Keine Messung.
         """
         temp = self.outdoor_now()
-        mode = self.mode()
         if temp is None or mode is None:
             return None
         if mode == "heat":
-            hot = self.indoor_temp + COP_DELTA_INNEN + KELVIN
+            hot = room + COP_DELTA_INNEN + KELVIN
             cold = temp - COP_DELTA_AUSSEN + KELVIN
             ideal = hot / (hot - cold) if hot > cold else COP_MAX
         else:
             hot = temp + COP_DELTA_KUEHL_AUSSEN + KELVIN
-            cold = self.indoor_temp - COP_DELTA_KUEHL_INNEN + KELVIN
+            cold = room - COP_DELTA_KUEHL_INNEN + KELVIN
             ideal = cold / (hot - cold) if hot > cold else COP_MAX
         return round(min(COP_MAX, max(COP_MIN, ideal * COP_GUETEGRAD)), 2)
+
+    def cop_unit(self, sid: str) -> float | None:
+        if self.units[sid]["climate"] and not self.running(sid):
+            return None
+        return self._cop(self._room_or_default(sid), self.unit_mode(sid))
+
+    def cop_now(self) -> float | None:
+        """Mittel der laufenden Anlagen; läuft keine, mit mittlerer Raumtemperatur."""
+        running = [sid for sid in self.units if self._climate_mode(sid)]
+        values = [c for c in (self.cop_unit(sid) for sid in running) if c is not None]
+        if values:
+            return round(sum(values) / len(values), 2)
+        rooms = [t for t in (self.room_temp(sid) for sid in self.units) if t is not None]
+        room = sum(rooms) / len(rooms) if rooms else self.indoor_temp
+        return self._cop(room, self.mode())
 
     def heat_energy(self, period: str) -> float:
         return round(self.data["heat"][period], 2)

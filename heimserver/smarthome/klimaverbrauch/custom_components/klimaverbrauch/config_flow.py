@@ -37,6 +37,7 @@ from .const import (
     CONF_OUTDOOR,
     CONF_POWER_FACTOR,
     CONF_PRICE,
+    CONF_ROOM_TEMP,
     CONF_VOLTAGE,
     DEFAULT_COOL_BASE,
     DEFAULT_HEAT_BASE,
@@ -91,6 +92,7 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
 def _unit_schema(values: dict[str, Any]) -> vol.Schema:
     current = values.get(CONF_CURRENT)
     climate = values.get(CONF_CLIMATE)
+    room = values.get(CONF_ROOM_TEMP)
     return vol.Schema(
         {
             vol.Required(CONF_NAME, default=values.get(CONF_NAME, "")): TextSelector(),
@@ -103,6 +105,9 @@ def _unit_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_CLIMATE, description={"suggested_value": climate} if climate else None
             ): EntitySelector(EntitySelectorConfig(domain="climate")),
+            vol.Optional(
+                CONF_ROOM_TEMP, description={"suggested_value": room} if room else None
+            ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="temperature")),
         }
     )
 

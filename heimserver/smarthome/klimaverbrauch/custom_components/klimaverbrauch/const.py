@@ -17,6 +17,7 @@ CONF_INDOOR_TEMP = "indoor_temp"
 CONF_ENERGY = "energy_sensor"
 CONF_CURRENT = "current_sensor"
 CONF_CLIMATE = "climate_entity"
+CONF_ROOM_TEMP = "room_temp_sensor"
 
 DEFAULT_PRICE = 0.30
 DEFAULT_HEAT_BASE = 15.0

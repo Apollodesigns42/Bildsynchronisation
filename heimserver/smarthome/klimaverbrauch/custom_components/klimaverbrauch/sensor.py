@@ -129,6 +129,40 @@ COP_NOW = KlimaSensorDescription(
     attrs=lambda t, sid: {"betriebsart": t.mode(), "raumtemperatur_annahme": t.indoor_temp},
 )
 
+def _room_attrs(t: Tracker, sid: str | None) -> dict[str, Any]:
+    assert sid is not None
+    return {
+        "soll": t.climate_attr(sid, "temperature"),
+        "betriebsart": t.climate_attr(sid, "state"),
+        "anzeige_klimaanlage": t.climate_attr(sid, "current_temperature"),
+    }
+
+
+ROOM_TEMP = KlimaSensorDescription(
+    key="raumtemperatur",
+    translation_key="room_temp",
+    device_class=SensorDeviceClass.TEMPERATURE,
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    suggested_display_precision=1,
+    value=lambda t, sid: t.room_temp(sid),
+    attrs=_room_attrs,
+)
+
+COP_UNIT = KlimaSensorDescription(
+    key="cop_jetzt",
+    translation_key="cop_now",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=1,
+    icon="mdi:heat-pump-outline",
+    value=lambda t, sid: t.cop_unit(sid),
+    attrs=lambda t, sid: {
+        "betriebsart": t.unit_mode(sid),
+        "raumtemperatur": t._room_or_default(sid),
+        "raumtemperatur_gemessen": t.room_temp(sid) is not None,
+    },
+)
+
 COP_DAY = KlimaSensorDescription(
     key="cop_heute",
     translation_key="cop_day",
@@ -180,6 +214,10 @@ async def async_setup_entry(
         descriptions = [_energy(p) for p in PERIODS]
         if tracker.unit_has_power(sid):
             descriptions.insert(0, POWER)
+        if unit["room"]:
+            descriptions.insert(0, ROOM_TEMP)
+        if tracker.outdoor_entity:
+            descriptions.append(COP_UNIT)
         async_add_entities(
             [KlimaSensor(tracker, d, device, f"{sid}_{d.key}", sid) for d in descriptions],
             config_subentry_id=sid,

@@ -70,13 +70,15 @@
             "name": "Name",
             "energy_sensor": "Energiezähler (kWh)",
             "current_sensor": "Betriebsstrom (A)",
-            "climate_entity": "Klimagerät"
+            "climate_entity": "Klimagerät",
+            "room_temp_sensor": "Raumtemperatur-Sensor"
           },
           "data_description": {
             "name": "z. B. Schlafzimmer",
             "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
             "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt.",
-            "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen."
+            "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen.",
+            "room_temp_sensor": "Optional, z. B. X-Sense im Raum. Wird statt der zu hohen Anzeige der Klimaanlage verwendet."
           }
         },
         "reconfigure": {
@@ -85,13 +87,15 @@
             "name": "Name",
             "energy_sensor": "Energiezähler (kWh)",
             "current_sensor": "Betriebsstrom (A)",
-            "climate_entity": "Klimagerät"
+            "climate_entity": "Klimagerät",
+            "room_temp_sensor": "Raumtemperatur-Sensor"
           },
           "data_description": {
             "name": "z. B. Schlafzimmer",
             "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
             "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt.",
-            "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen."
+            "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen.",
+            "room_temp_sensor": "Optional, z. B. X-Sense im Raum. Wird statt der zu hohen Anzeige der Klimaanlage verwendet."
           }
         }
       },
@@ -146,6 +150,9 @@
       },
       "heat_day": {
         "name": "Wärme heute (Schätzung)"
+      },
+      "room_temp": {
+        "name": "Raumtemperatur"
       }
     }
   }
