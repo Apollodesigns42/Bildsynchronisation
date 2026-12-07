@@ -580,6 +580,9 @@ class Tracker:
         values = [c for c in (self.cop_unit(sid) for sid in running) if c is not None]
         if values:
             return round(sum(values) / len(values), 2)
+        if self.units and all(u["climate"] for u in self.units.values()):
+            # Alle Anlagen sind aus: kein aktueller COP.
+            return None
         rooms = [t for t in (self.room_temp(sid) for sid in self.units) if t is not None]
         room = sum(rooms) / len(rooms) if rooms else self.indoor_temp
         return self._cop(room, self.mode())

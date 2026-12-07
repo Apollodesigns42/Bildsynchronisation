@@ -51,7 +51,7 @@ content: |
 
   🌡️ **Außen heute:** Ø {{ wert(gesamt, 'aussentemperatur_tagesmittel', '°C', 1) }} · Heizgradtage {{ wert(gesamt, 'heizgradtage_heute', '', 1) }}
 
-  ♨️ **COP* heute:** Ø {{ wert(gesamt, 'cop_heute_schatzung', '', 1) }} · Wärme heute ≈ {{ wert(gesamt, 'warme_heute_schatzung', 'kWh', 1) }}
+  ♨️ **COP heute (Schätzung):** Ø {{ wert(gesamt, 'cop_heute_schatzung', '', 1) }} · Wärme heute ≈ {{ wert(gesamt, 'warme_heute_schatzung', 'kWh', 1) }}
   {%- if states(faktor) | is_number %}
 
   📈 **Verbrauch je Gradtag:** {{ states(faktor) | float | round(2) }} kWh (aus {{ state_attr(faktor, 'ausgewertete_tage') }} Tagen) · nach Außentemperatur bis jetzt zu erwarten: ≈ {{ state_attr(faktor, 'erwartet_heute_kwh') }} kWh

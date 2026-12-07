@@ -1,6 +1,8 @@
 # Drei Diagramm-Karten. Jede einzeln über „+ → Karte hinzufügen → Manuell“ einfügen.
-# Die Entitäts-IDs gelten, wenn die Klimaanlagen „Klima Schlafzimmer“ und
-# „Klima Kinderzimmer“ heißen. Sonst die Namen anpassen.
+# Die Entitäts-IDs hängen davon ab, wie die Klimaanlagen benannt sind und in
+# welchem Bereich sie liegen. Zeigt eine Karte „Keine Statistik gefunden“:
+# Karte bearbeiten → „Visuellen Editor anzeigen“ → Entitäten aus der Liste wählen
+# („… Energie heute“ der jeweiligen Anlage).
 
 # 1) Verbrauch pro Tag, letzte 30 Tage, je Klimaanlage
 type: statistics-graph
