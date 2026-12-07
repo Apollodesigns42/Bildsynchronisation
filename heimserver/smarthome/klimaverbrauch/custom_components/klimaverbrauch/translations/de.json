@@ -153,6 +153,18 @@
       },
       "room_temp": {
         "name": "Raumtemperatur"
+      },
+      "compressor_starts": {
+        "name": "Verdichterstarts heute"
+      },
+      "compressor_runtime": {
+        "name": "Verdichterlaufzeit heute"
+      },
+      "compressor_avg": {
+        "name": "Laufzeit je Start"
+      },
+      "compressor_short": {
+        "name": "Kurztakte heute"
       }
     }
   }

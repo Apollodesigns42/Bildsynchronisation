@@ -39,6 +39,13 @@ content: |
 
   💶 **Kosten:** heute {{ wert(gesamt, 'kosten_heute', '€') }} · Monat {{ wert(gesamt, 'kosten_diesen_monat', '€') }} · Jahr {{ wert(gesamt, 'kosten_dieses_jahr', '€', 0) }}
   {%- endif %}
+  {%- set takte = integration_entities('klimaverbrauch') | select('search', '_verdichterstarts_heute$') | list %}
+  {%- for e in takte %}
+  {%- set d = device_id(e) %}
+  {%- set a = states[e].attributes %}
+
+  ⚙️ **Verdichter{{ '' if d == gesamt else ' ' ~ device_attr(d, 'name') }}:** {{ 'läuft' if a.verdichter_laeuft else 'aus' }} · heute {{ states(e) }} Starts{{ ' (' ~ a.kurztakte_heute ~ ' kürzer als ' ~ a.kurztakt_grenze_min ~ ' min)' if a.kurztakte_heute }} · Laufzeit {{ wert(d, 'verdichterlaufzeit_heute', 'h', 1) }} · Ø {{ wert(d, 'laufzeit_je_start', 'min', 0) }} je Start{{ ' · gestern ' ~ a.gestern_starts ~ ' Starts' if a.gestern_starts is not none }}
+  {%- endfor %}
   {%- set faktor = device_entities(gesamt) | select('search', '_verbrauch_je_gradtag$') | first | default('') %}
   {%- if faktor %}
 
@@ -55,12 +62,12 @@ content: |
   {%- set tage = (state_attr(faktor, 'verlauf') or [])[:7] %}
   {%- if tage %}
 
-  | Tag | Verbrauch | Ø außen | Gradtage | kWh/Gradtag | COP* |
+  | Tag | Verbrauch | Ø außen | kWh/Gradtag | COP* | Starts |
   |:--|--:|--:|--:|--:|--:|
   {% for t in tage -%}
   {%- set gt = (t.heizgradtage or 0) + (t.kuehlgradtage or 0) -%}
   {%- set dt = as_datetime(t.datum) -%}
-  | {{ ['Mo','Di','Mi','Do','Fr','Sa','So'][dt.weekday()] }} {{ dt.strftime('%d.%m.') }} | {{ t.kwh | round(2) }} kWh | {{ t.temp ~ ' °C' if t.temp is defined else '–' }} | {{ gt | round(1) if t.temp is defined else '–' }} | {{ (t.kwh / gt) | round(2) if gt >= 0.5 else '–' }} | {{ t.cop | round(1) if t.cop is defined else '–' }} |
+  | {{ ['Mo','Di','Mi','Do','Fr','Sa','So'][dt.weekday()] }} {{ dt.strftime('%d.%m.') }} | {{ t.kwh | round(2) }} kWh | {{ t.temp ~ ' °C' if t.temp is defined else '–' }} | {{ (t.kwh / gt) | round(2) if gt >= 0.5 else '–' }} | {{ t.cop | round(1) if t.cop is defined else '–' }} | {{ t.starts if t.starts is defined else '–' }}{{ ' (' ~ t.kurztakte ~ ' kurz)' if t.kurztakte }} |
   {% endfor %}
   {%- endif %}
   {%- endif %}

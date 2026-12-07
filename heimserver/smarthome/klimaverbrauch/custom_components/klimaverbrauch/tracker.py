@@ -37,6 +37,7 @@ from .const import (
     COP_GUETEGRAD,
     COP_MAX,
     COP_MIN,
+    COMPRESSOR_MIN_AMPS,
     DEFAULT_COOL_BASE,
     DEFAULT_HEAT_BASE,
     DEFAULT_INDOOR_TEMP,
@@ -48,6 +49,7 @@ from .const import (
     HISTORY_DAYS,
     MAX_STEP_KWH,
     MIN_DEGREE_DAYS,
+    SHORT_CYCLE_MIN,
     SUBENTRY_TYPE,
 )
 
@@ -80,6 +82,17 @@ def _empty_outdoor() -> dict[str, Any]:
 def _empty_heat() -> dict[str, Any]:
     # Geschätzte abgegebene Wärme/Kälte und der Strom, für den es eine Schätzung gab.
     return {"day": 0.0, "day_el": 0.0, "month": 0.0, "month_el": 0.0}
+
+
+def _empty_compressor() -> dict[str, Any]:
+    return {
+        "seen": False, "running": False, "seg_start": None, "cycle_start": None, "off_since": None,
+        "starts": 0, "runtime": 0.0, "short": 0, "last_run": None, "last_pause": None,
+        "y_starts": None, "y_runtime": None, "y_short": None,
+    }
+
+
+GESAMT = "gesamt"
 
 
 class Tracker:
@@ -130,14 +143,22 @@ class Tracker:
             "outdoor": stored.get("outdoor") or _empty_outdoor(),
             "heat": {**_empty_heat(), **(stored.get("heat") or {})},
             "counter": float(stored.get("counter") or 0.0),
+            "compressor": stored.get("compressor") or {},
             "history": stored.get("history") or [],
         }
         # Nur die aktuell konfigurierten Anlagen behalten.
         self.data["units"] = {
             sid: {**_empty_unit(), **self.data["units"].get(sid, {})} for sid in self.units
         }
+        self.data["compressor"] = {
+            key: {**_empty_compressor(), **self.data["compressor"].get(key, {})}
+            for key in self.compressor_systems()
+        }
         # Nach einem Neustart keine Lücke hochrechnen.
         self.data["outdoor"]["last_ts"] = None
+        for comp in self.data["compressor"].values():
+            # Was während des Neustarts passierte, ist unbekannt.
+            comp.update(seg_start=None, cycle_start=None, off_since=None)
         self._rollover(now)
 
     @callback
@@ -160,6 +181,11 @@ class Tracker:
             self._unsubs.append(
                 async_track_state_change_event(self.hass, watched, self._on_other)
             )
+        now = dt_util.now()
+        for comp in self.data["compressor"].values():
+            if comp["running"]:
+                comp["seg_start"] = now.timestamp()
+        self._update_compressors(now)
         if self.outdoor_entity:
             self._unsubs.append(
                 async_track_state_change_event(
@@ -179,7 +205,10 @@ class Tracker:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
-        self._accumulate_outdoor(dt_util.now())
+        now = dt_util.now()
+        self._accumulate_outdoor(now)
+        for comp in self.data["compressor"].values():
+            self._accumulate_compressor(comp, now.timestamp())
         await self._store.async_save(self.data)
 
     # ------------------------------------------------------------ Listener
@@ -204,7 +233,97 @@ class Tracker:
 
     @callback
     def _on_other(self, event: Event[EventStateChangedData]) -> None:
+        now = dt_util.now()
+        self._rollover(now)
+        if self._update_compressors(now):
+            self._save()
         self._notify()
+
+    # ------------------------------------------------------------- Verdichter
+
+    def compressor_systems(self) -> dict[str, list[str]]:
+        """Außengeräte mit Betriebsstrom-Sensor: bei Multisplit eins für alle."""
+        with_current = [sid for sid, u in self.units.items() if u["current"]]
+        if not with_current:
+            return {}
+        if self.multisplit:
+            return {GESAMT: with_current}
+        return {sid: [sid] for sid in with_current}
+
+    @callback
+    def _update_compressors(self, now: datetime) -> bool:
+        changed = False
+        ts = now.timestamp()
+        for key, sids in self.compressor_systems().items():
+            amps = [a for a in (self._amps(sid) for sid in sids) if a is not None]
+            if not amps:
+                continue
+            on = max(amps) > COMPRESSOR_MIN_AMPS
+            comp = self.data["compressor"][key]
+            if not comp["seen"]:
+                # Erster Wert nach der Einrichtung: Zustand übernehmen, nicht zählen.
+                comp.update(seen=True, running=on, seg_start=ts if on else None)
+                changed = True
+                continue
+            if on and not comp["running"]:
+                comp.update(running=True, seg_start=ts, cycle_start=ts)
+                comp["starts"] += 1
+                if comp["off_since"] is not None:
+                    comp["last_pause"] = ts - comp["off_since"]
+                changed = True
+            elif not on and comp["running"]:
+                self._accumulate_compressor(comp, ts)
+                if comp["cycle_start"] is not None:
+                    length = ts - comp["cycle_start"]
+                    comp["last_run"] = length
+                    if length < SHORT_CYCLE_MIN * 60:
+                        comp["short"] += 1
+                comp.update(running=False, seg_start=None, cycle_start=None, off_since=ts)
+                changed = True
+        return changed
+
+    @staticmethod
+    def _accumulate_compressor(comp: dict[str, Any], ts: float) -> None:
+        if comp["running"] and comp["seg_start"] is not None and ts > comp["seg_start"]:
+            comp["runtime"] += ts - comp["seg_start"]
+            comp["seg_start"] = ts
+
+    def compressor(self, sid: str | None) -> dict[str, Any] | None:
+        return self.data["compressor"].get(GESAMT if sid is None else sid)
+
+    def _compressor_runtime_s(self, comp: dict[str, Any]) -> float:
+        runtime = comp["runtime"]
+        if comp["running"] and comp["seg_start"] is not None:
+            runtime += max(0.0, dt_util.now().timestamp() - comp["seg_start"])
+        return runtime
+
+    def compressor_runtime_h(self, sid: str | None) -> float | None:
+        comp = self.compressor(sid)
+        if comp is None:
+            return None
+        return round(self._compressor_runtime_s(comp) / 3600, 2)
+
+    def compressor_avg_min(self, sid: str | None) -> float | None:
+        comp = self.compressor(sid)
+        if comp is None or comp["starts"] <= 0:
+            return None
+        return round(self._compressor_runtime_s(comp) / 60 / comp["starts"], 1)
+
+    def compressor_attrs(self, sid: str | None) -> dict[str, Any]:
+        comp = self.compressor(sid)
+        if comp is None:
+            return {}
+        minutes = lambda v: round(v / 60, 1) if v is not None else None
+        return {
+            "verdichter_laeuft": comp["running"],
+            "kurztakte_heute": comp["short"],
+            "kurztakt_grenze_min": SHORT_CYCLE_MIN,
+            "letzte_laufphase_min": minutes(comp["last_run"]),
+            "letzte_pause_min": minutes(comp["last_pause"]),
+            "gestern_starts": comp["y_starts"],
+            "gestern_kurztakte": comp["y_short"],
+            "gestern_laufzeit_h": comp["y_runtime"],
+        }
 
     # ------------------------------------------------------------- Betrieb
 
@@ -382,8 +501,10 @@ class Tracker:
         if out["last_t"] is None or out["last_ts"] is None:
             return
         secs = now.timestamp() - out["last_ts"]
+        if secs <= 0:
+            return
         out["last_ts"] = now.timestamp()
-        if secs <= 0 or secs > MAX_GAP.total_seconds():
+        if secs > MAX_GAP.total_seconds():
             return
         temp = out["last_t"]
         out["int"] += temp * secs
@@ -393,6 +514,8 @@ class Tracker:
 
     @callback
     def _on_tick(self, now: datetime) -> None:
+        # Home Assistant übergibt hier UTC – der Tageswechsel braucht Ortszeit.
+        now = dt_util.as_local(now)
         self._rollover(now)
         self._accumulate_outdoor(now)
         self._notify()
@@ -400,7 +523,8 @@ class Tracker:
 
     @callback
     def _on_midnight(self, now: datetime) -> None:
-        self._accumulate_outdoor(now)
+        # Home Assistant übergibt hier UTC – der Tageswechsel braucht Ortszeit.
+        now = dt_util.as_local(now)
         self._rollover(now)
         self._notify()
         self._save()
@@ -473,9 +597,15 @@ class Tracker:
 
     @callback
     def _rollover(self, now: datetime) -> None:
+        now = dt_util.as_local(now)
         today = now.date().isoformat()
         if self.data["day"] == today:
             return
+        # Bis genau Mitternacht dem alten Tag zurechnen, den Rest dem neuen.
+        midnight = dt_util.start_of_local_day(now)
+        self._accumulate_outdoor(midnight)
+        for comp in self.data["compressor"].values():
+            self._accumulate_compressor(comp, midnight.timestamp())
         self._finish_day()
         self.data["day"] = today
         heat = self.data["heat"]
@@ -494,6 +624,8 @@ class Tracker:
                 unit["year"] = 0.0
         out = self.data["outdoor"]
         out.update(int=0.0, secs=0.0, hdd=0.0, cdd=0.0)
+        for comp in self.data["compressor"].values():
+            comp.update(starts=0, runtime=0.0, short=0)
 
     @callback
     def _finish_day(self) -> None:
@@ -510,6 +642,15 @@ class Tracker:
         cop = self.cop_average("day")
         if cop is not None:
             entry["cop"] = cop
+        comps = list(self.data["compressor"].values())
+        for comp in comps:
+            comp["y_starts"] = comp["starts"]
+            comp["y_short"] = comp["short"]
+            comp["y_runtime"] = round(comp["runtime"] / 3600, 2)
+        if comps:
+            entry["starts"] = sum(c["starts"] for c in comps)
+            entry["kurztakte"] = sum(c["short"] for c in comps)
+            entry["laufzeit_h"] = round(sum(c["runtime"] for c in comps) / 3600, 2)
         out = self.data["outdoor"]
         if out["secs"] > 0:
             entry["temp"] = round(out["int"] / out["secs"], 1)

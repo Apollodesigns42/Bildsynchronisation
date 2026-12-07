@@ -36,6 +36,11 @@ COP_DELTA_KUEHL_AUSSEN = 12.0
 COP_MIN = 1.0
 COP_MAX = 7.0
 
+# Verdichter läuft, wenn der Betriebsstrom darüber liegt. Laufphasen
+# darunter gelten als Kurztakt.
+COMPRESSOR_MIN_AMPS = 0.3
+SHORT_CYCLE_MIN = 10
+
 HISTORY_DAYS = 400
 FACTOR_DAYS = 30
 MIN_DEGREE_DAYS = 0.5

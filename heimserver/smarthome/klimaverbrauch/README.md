@@ -5,6 +5,7 @@ Eine eigene Home-Assistant-Integration, die den Stromverbrauch der Klimaanlagen 
 - **heute, gestern, diesen Monat, dieses Jahr** in kWh, dazu die Kosten
 - im **Verhältnis zur Außentemperatur**: Tagesmittel, Heizgradtage und *Verbrauch je Gradtag*
 - einen **geschätzten COP** und die daraus geschätzte abgegebene Wärme
+- das **Taktverhalten** des Verdichters: Starts, Laufzeit, Laufzeit je Start und Kurztakte
 - korrekt auch bei **Multisplit-Anlagen**, also mehreren Innengeräten an einem Außengerät
 
 Die Integration liest nur vorhandene Sensoren und schaltet nichts.
@@ -58,6 +59,27 @@ Der COP ist das Verhältnis von abgegebener Wärme zu verbrauchtem Strom. Die W�
 
 Das zeigt, **wie stark die Effizienz mit der Kälte sinkt**. Es ist keine Messung: Teillast, Abtauen und Lüfterstufe sind nicht berücksichtigt. Ob tatsächlich effizient geheizt wird, zeigt besser der gemessene **Verbrauch je Gradtag**.
 
+## Taktverhalten (Verdichter)
+
+Aus dem **Betriebsstrom** erkennt Klima-Verbrauch, wann der Verdichter läuft: über 0,3 A gilt er als an. Gezählt werden:
+- **Verdichterstarts heute**, mit den Attributen `letzte_laufphase_min`, `letzte_pause_min`, `gestern_starts` und `verdichter_laeuft`
+- **Verdichterlaufzeit heute** (h)
+- **Laufzeit je Start** (min)
+- **Kurztakte heute:** Laufphasen unter 10 Minuten
+
+Bei Multisplit gibt es nur einen Verdichter, die Werte stehen deshalb beim Gerät *Klimaanlagen gesamt*. Ohne Multisplit stehen sie bei jeder Anlage mit Betriebsstrom-Sensor.
+
+**Grenzen:** Die Integration fragt den Betriebsstrom etwa einmal pro Minute ab. Laufphasen unter einer Minute können deshalb fehlen, und Zeiten sind auf etwa eine Minute genau. Liefert der Betriebsstrom wegen alter Firmware dauerhaft 0, gibt es keine Taktwerte.
+
+**So liest du die Werte:**
+- **Gut:** Ein Inverter soll lange und gleichmäßig laufen, also wenige Starts pro Tag mit langen Laufphasen von 30 Minuten bis mehreren Stunden.
+- **Ungünstig:** viele Kurztakte, etwa mehr als 3 Starts pro Stunde Betrieb oder Laufphasen unter 10 Minuten. Das passiert bei milder Witterung oft, weil die Anlage dann mehr Leistung hat als gebraucht wird. Es kostet Effizienz und verschleißt den Verdichter. Bei Multisplit verstärkt sich das, wenn nur ein kleiner Raum heizt.
+- **Abhilfe:**
+  - beide Räume gleichzeitig laufen lassen statt abwechselnd
+  - die Solltemperatur nicht ständig ändern
+  - keine Absenkung mit kurzen Ein-Aus-Zeiten
+  - den Lüfter auf Auto statt auf hoher Stufe
+
 ## Installation
 
 Auf dem NUC:
@@ -105,6 +127,7 @@ Gezählt wird ab der Einrichtung. Werte aus der Zeit davor gibt es nicht.
 - `…_energie_zahlerstand`: fortlaufender Gesamtzähler, der richtige Sensor fürs Energie-Dashboard
 - `…_cop_jetzt_schatzung` und `…_cop_heute_schatzung` (Attribut `cop_monat`)
 - `…_warme_heute_schatzung`: geschätzte abgegebene Wärme in kWh
+- bei Multisplit: `…_verdichterstarts_heute`, `…_verdichterlaufzeit_heute`, `…_laufzeit_je_start` und `…_kurztakte_heute`
 
 ### Was ist „Verbrauch je Gradtag“?
 
@@ -123,6 +146,8 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 - **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Auf 1.3:** Keine Einstellung nötig. Die Taktwerte erscheinen von selbst, sobald ein Betriebsstrom-Sensor eingetragen ist. Die neue `karte-uebersicht.yaml` übernehmen. 1.3 behebt außerdem einen Fehler, durch den zwischen 0 und 1 Uhr der Tageswechsel mehrfach ausgelöst werden konnte. Einträge mit doppeltem Datum im Verlauf stammen daher.
 
 **Auf 1.2:** Bei jeder Klimaanlage über *⋮ → Neu konfigurieren* den **Raumtemperatur-Sensor** eintragen und die neue `karte-uebersicht.yaml` übernehmen.
 

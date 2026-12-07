@@ -153,6 +153,18 @@
       },
       "room_temp": {
         "name": "Room temperature"
+      },
+      "compressor_starts": {
+        "name": "Compressor starts today"
+      },
+      "compressor_runtime": {
+        "name": "Compressor runtime today"
+      },
+      "compressor_avg": {
+        "name": "Runtime per start"
+      },
+      "compressor_short": {
+        "name": "Short cycles today"
       }
     }
   }

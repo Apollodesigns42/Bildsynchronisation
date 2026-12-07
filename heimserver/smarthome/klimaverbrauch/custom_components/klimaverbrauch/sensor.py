@@ -12,7 +12,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
+from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -163,6 +163,44 @@ COP_UNIT = KlimaSensorDescription(
     },
 )
 
+COMPRESSOR = [
+    KlimaSensorDescription(
+        key="verdichterstarts_heute",
+        translation_key="compressor_starts",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:counter",
+        value=lambda t, sid: (t.compressor(sid) or {}).get("starts"),
+        attrs=lambda t, sid: t.compressor_attrs(sid),
+    ),
+    KlimaSensorDescription(
+        key="verdichterlaufzeit_heute",
+        translation_key="compressor_runtime",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=1,
+        icon="mdi:timer-outline",
+        value=lambda t, sid: t.compressor_runtime_h(sid),
+    ),
+    KlimaSensorDescription(
+        key="laufzeit_je_start",
+        translation_key="compressor_avg",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+        icon="mdi:timer-sync-outline",
+        value=lambda t, sid: t.compressor_avg_min(sid),
+    ),
+    KlimaSensorDescription(
+        key="kurztakte_heute",
+        translation_key="compressor_short",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:sync-alert",
+        value=lambda t, sid: (t.compressor(sid) or {}).get("short"),
+    ),
+]
+
 COP_DAY = KlimaSensorDescription(
     key="cop_heute",
     translation_key="cop_day",
@@ -218,6 +256,8 @@ async def async_setup_entry(
             descriptions.insert(0, ROOM_TEMP)
         if tracker.outdoor_entity:
             descriptions.append(COP_UNIT)
+        if sid in tracker.compressor_systems():
+            descriptions += COMPRESSOR
         async_add_entities(
             [KlimaSensor(tracker, d, device, f"{sid}_{d.key}", sid) for d in descriptions],
             config_subentry_id=sid,
@@ -234,6 +274,8 @@ async def async_setup_entry(
         descriptions.insert(0, POWER)
     if tracker.price > 0:
         descriptions += [_cost(p) for p in PERIODS]
+    if "gesamt" in tracker.compressor_systems():
+        descriptions += COMPRESSOR
     if tracker.outdoor_entity:
         descriptions += [
             OUTDOOR_MEAN,
