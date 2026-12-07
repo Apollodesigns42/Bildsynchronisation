@@ -1,0 +1,128 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Klima-Verbrauch",
+        "data": {
+          "outdoor_sensor": "Außentemperatur-Sensor",
+          "price": "Strompreis",
+          "heat_base": "Heizgrenze",
+          "cool_base": "Kühlgrenze",
+          "voltage": "Netzspannung",
+          "power_factor": "Leistungsfaktor (cos φ)"
+        },
+        "data_description": {
+          "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
+          "price": "Für die Kostenanzeige. 0 = keine Kosten anzeigen.",
+          "heat_base": "Unter dieser Außentemperatur zählen Heizgradtage (üblich: 15 °C).",
+          "cool_base": "Über dieser Außentemperatur zählen Kühlgradtage.",
+          "voltage": "Für die Leistung aus dem Betriebsstrom.",
+          "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95."
+        },
+        "description": "Die Klimaanlagen fügst du danach über „Klimaanlage hinzufügen“ hinzu."
+      }
+    },
+    "abort": {
+      "already_configured": "Klima-Verbrauch ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Klima-Verbrauch",
+        "data": {
+          "outdoor_sensor": "Außentemperatur-Sensor",
+          "price": "Strompreis",
+          "heat_base": "Heizgrenze",
+          "cool_base": "Kühlgrenze",
+          "voltage": "Netzspannung",
+          "power_factor": "Leistungsfaktor (cos φ)"
+        },
+        "data_description": {
+          "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
+          "price": "Für die Kostenanzeige. 0 = keine Kosten anzeigen.",
+          "heat_base": "Unter dieser Außentemperatur zählen Heizgradtage (üblich: 15 °C).",
+          "cool_base": "Über dieser Außentemperatur zählen Kühlgradtage.",
+          "voltage": "Für die Leistung aus dem Betriebsstrom.",
+          "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "klimaanlage": {
+      "entry_type": "Klimaanlage",
+      "initiate_flow": {
+        "user": "Klimaanlage hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Klimaanlage hinzufügen",
+          "data": {
+            "name": "Name",
+            "energy_sensor": "Energiezähler (kWh)",
+            "current_sensor": "Betriebsstrom (A)"
+          },
+          "data_description": {
+            "name": "z. B. Schlafzimmer",
+            "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
+            "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt."
+          }
+        },
+        "reconfigure": {
+          "title": "Klimaanlage ändern",
+          "data": {
+            "name": "Name",
+            "energy_sensor": "Energiezähler (kWh)",
+            "current_sensor": "Betriebsstrom (A)"
+          },
+          "data_description": {
+            "name": "z. B. Schlafzimmer",
+            "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
+            "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "power": {
+        "name": "Leistung"
+      },
+      "outdoor_mean": {
+        "name": "Außentemperatur Tagesmittel"
+      },
+      "heizgradtage_heute": {
+        "name": "Heizgradtage heute"
+      },
+      "kuehlgradtage_heute": {
+        "name": "Kühlgradtage heute"
+      },
+      "factor": {
+        "name": "Verbrauch je Gradtag"
+      },
+      "energy_day": {
+        "name": "Energie heute"
+      },
+      "cost_day": {
+        "name": "Kosten heute"
+      },
+      "energy_month": {
+        "name": "Energie diesen Monat"
+      },
+      "cost_month": {
+        "name": "Kosten diesen Monat"
+      },
+      "energy_year": {
+        "name": "Energie dieses Jahr"
+      },
+      "cost_year": {
+        "name": "Kosten dieses Jahr"
+      }
+    }
+  }
+}

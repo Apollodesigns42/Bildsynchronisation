@@ -67,7 +67,7 @@ Handy/Browser ──HTTPS──► VPS (IONOS)  ══ WireGuard-Tunnel ══�
 | `heimserver/adguard/` | Mini-PC | AdGuard Home (nur Heimnetz): `docker-compose.yml` + `install.sh` |
 | `vps/uptime-kuma/` | VPS | Uptime Kuma: überwacht alle Dienste von außen |
 | `heimserver/passwoerter/` | Mini-PC | Vaultwarden: `docker-compose.yml`, `install.sh`, `registrierung.sh` |
-| `heimserver/smarthome/` | Mini-PC | Home Assistant: `docker-compose.yml` + `install.sh` |
+| `heimserver/smarthome/` | Mini-PC | Home Assistant: `docker-compose.yml` + `install.sh`, eigene Integration `klimaverbrauch/` |
 | `heimserver/startseite/` | Mini-PC | Homepage (nur Heimnetz): `docker-compose.yml` + `install.sh` |
 | `heimserver/tunnel.sh` | Mini-PC | Spielt die WireGuard-Konfiguration ein |
 | `heimserver/backup.sh` | Mini-PC | Nächtliches verschlüsseltes Backup (Fotos, Cloud, Dokumente) auf die Storage Box |
@@ -360,6 +360,9 @@ cd bildsynchronisation/heimserver/smarthome
 Hinweise: Die Container-Variante hat keinen eingebauten Add-on-Store; Erweiterungen aus der Community (z.B. für den
 Dreame-Mähroboter) installiert man über den eingebauten **Marketplace** (*Einstellungen → Marketplace*; ersetzt seit Home Assistant 2026.11 das frühere HACS). Für Zigbee/Thread-Geräte braucht es einen
 USB-Funkstick am Mini-PC.
+
+Eigene Integration im Repo: [`heimserver/smarthome/klimaverbrauch/`](heimserver/smarthome/klimaverbrauch/README.md) –
+Stromverbrauch der Klimaanlagen (aktuell, Tag/Monat/Jahr, Kosten, Verbrauch je Gradtag).
 
 ### 11. Startseite (Homepage) einrichten (optional)
 

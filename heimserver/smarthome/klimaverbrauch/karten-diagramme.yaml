@@ -1,0 +1,48 @@
+# Drei Diagramm-Karten. Jede einzeln über „+ → Karte hinzufügen → Manuell“ einfügen.
+# Die Entitäts-IDs gelten, wenn die Klimaanlagen „Klima Schlafzimmer“ und
+# „Klima Kinderzimmer“ heißen. Sonst die Namen anpassen.
+
+# 1) Verbrauch pro Tag, letzte 30 Tage, je Klimaanlage
+type: statistics-graph
+title: Verbrauch pro Tag
+chart_type: bar
+period: day
+days_to_show: 30
+stat_types:
+  - change
+entities:
+  - entity: sensor.klima_schlafzimmer_energie_heute
+    name: Schlafzimmer
+  - entity: sensor.klima_kinderzimmer_energie_heute
+    name: Kinderzimmer
+
+---
+# 2) Verbrauch pro Monat, letzte 12 Monate
+type: statistics-graph
+title: Verbrauch pro Monat
+chart_type: bar
+period: month
+days_to_show: 365
+stat_types:
+  - change
+entities:
+  - entity: sensor.klimaanlagen_gesamt_energie_heute
+    name: Gesamt
+
+---
+# 3) Verbrauch und Außentemperatur im Vergleich (Tageswerte, 30 Tage)
+type: statistics-graph
+title: Verbrauch und Außentemperatur
+chart_type: line
+period: day
+days_to_show: 30
+stat_types:
+  - change
+  - mean
+entities:
+  - entity: sensor.klimaanlagen_gesamt_energie_heute
+    name: Verbrauch
+  # Hier deinen Außensensor eintragen (den X-Sense, den du auch in den
+  # Einstellungen von Klima-Verbrauch ausgewählt hast).
+  - entity: sensor.DEIN_AUSSENSENSOR
+    name: Außentemperatur

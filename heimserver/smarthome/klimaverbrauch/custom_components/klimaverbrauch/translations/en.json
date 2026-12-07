@@ -1,0 +1,128 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Klima-Verbrauch",
+        "data": {
+          "outdoor_sensor": "Outdoor temperature sensor",
+          "price": "Electricity price",
+          "heat_base": "Heating base temperature",
+          "cool_base": "Cooling base temperature",
+          "voltage": "Mains voltage",
+          "power_factor": "Power factor (cos φ)"
+        },
+        "data_description": {
+          "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
+          "price": "For cost display. 0 = no costs.",
+          "heat_base": "Heating degree days count below this outdoor temperature (typical: 15 °C).",
+          "cool_base": "Cooling degree days count above this outdoor temperature.",
+          "voltage": "Used to compute power from operating current.",
+          "power_factor": "Used to compute power from operating current. Inverter units: about 0.95."
+        },
+        "description": "Add your air conditioners afterwards via \"Add air conditioner\"."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Klima-Verbrauch",
+        "data": {
+          "outdoor_sensor": "Outdoor temperature sensor",
+          "price": "Electricity price",
+          "heat_base": "Heating base temperature",
+          "cool_base": "Cooling base temperature",
+          "voltage": "Mains voltage",
+          "power_factor": "Power factor (cos φ)"
+        },
+        "data_description": {
+          "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
+          "price": "For cost display. 0 = no costs.",
+          "heat_base": "Heating degree days count below this outdoor temperature (typical: 15 °C).",
+          "cool_base": "Cooling degree days count above this outdoor temperature.",
+          "voltage": "Used to compute power from operating current.",
+          "power_factor": "Used to compute power from operating current. Inverter units: about 0.95."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "klimaanlage": {
+      "entry_type": "Air conditioner",
+      "initiate_flow": {
+        "user": "Add air conditioner"
+      },
+      "step": {
+        "user": {
+          "title": "Add air conditioner",
+          "data": {
+            "name": "Name",
+            "energy_sensor": "Energy meter (kWh)",
+            "current_sensor": "Operating current (A)"
+          },
+          "data_description": {
+            "name": "e.g. Bedroom",
+            "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
+            "current_sensor": "Optional. Enables a current power reading in watts."
+          }
+        },
+        "reconfigure": {
+          "title": "Change air conditioner",
+          "data": {
+            "name": "Name",
+            "energy_sensor": "Energy meter (kWh)",
+            "current_sensor": "Operating current (A)"
+          },
+          "data_description": {
+            "name": "e.g. Bedroom",
+            "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
+            "current_sensor": "Optional. Enables a current power reading in watts."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "power": {
+        "name": "Power"
+      },
+      "outdoor_mean": {
+        "name": "Outdoor temperature daily mean"
+      },
+      "heizgradtage_heute": {
+        "name": "Heating degree days today"
+      },
+      "kuehlgradtage_heute": {
+        "name": "Cooling degree days today"
+      },
+      "factor": {
+        "name": "Consumption per degree day"
+      },
+      "energy_day": {
+        "name": "Energy today"
+      },
+      "cost_day": {
+        "name": "Cost today"
+      },
+      "energy_month": {
+        "name": "Energy this month"
+      },
+      "cost_month": {
+        "name": "Cost this month"
+      },
+      "energy_year": {
+        "name": "Energy this year"
+      },
+      "cost_year": {
+        "name": "Cost this year"
+      }
+    }
+  }
+}

@@ -1,0 +1,51 @@
+type: markdown
+title: Klimaanlagen – Stromverbrauch
+content: |
+  {%- macro wert(d, endung, einheit, nk=2) -%}
+  {%- set e = device_entities(d) | select('search', '_' ~ endung ~ '$') | first | default('') -%}
+  {%- if e and states(e) | is_number -%}{{ states(e) | float | round(nk) }} {{ einheit }}{%- else -%}–{%- endif -%}
+  {%- endmacro -%}
+  {%- macro gestern(d) -%}
+  {%- set e = device_entities(d) | select('search', '_energie_heute$') | first | default('') -%}
+  {%- set g = state_attr(e, 'gestern_kwh') if e else none -%}
+  {%- if g is number -%}{{ g | round(2) }} kWh{%- else -%}–{%- endif -%}
+  {%- endmacro -%}
+  {%- set anlagen = integration_entities('klimaverbrauch') | map('device_id') | reject('none') | unique | list -%}
+  {%- set gesamt = anlagen | select('is_device_attr', 'model', 'Summe') | first | default('') -%}
+  {%- set einzeln = anlagen | reject('is_device_attr', 'model', 'Summe') | list %}
+  | Anlage | Leistung | Heute | Gestern | Monat | Jahr |
+  |:--|--:|--:|--:|--:|--:|
+  {% for d in einzeln + ([gesamt] if gesamt else []) -%}
+  {%- set b = '**' if d == gesamt else '' -%}
+  | {{ b }}{{ 'Gesamt' if d == gesamt else device_attr(d, 'name') }}{{ b }} | {{ b }}{{ wert(d, 'leistung', 'W', 0) }}{{ b }} | {{ b }}{{ wert(d, 'energie_heute', 'kWh') }}{{ b }} | {{ b }}{{ gestern(d) }}{{ b }} | {{ b }}{{ wert(d, 'energie_diesen_monat', 'kWh', 1) }}{{ b }} | {{ b }}{{ wert(d, 'energie_dieses_jahr', 'kWh', 0) }}{{ b }} |
+  {% endfor -%}
+  {%- if gesamt %}
+  {%- set kosten = device_entities(gesamt) | select('search', '_kosten_heute$') | list %}
+  {%- if kosten %}
+
+  💶 **Kosten:** heute {{ wert(gesamt, 'kosten_heute', '€') }} · Monat {{ wert(gesamt, 'kosten_diesen_monat', '€') }} · Jahr {{ wert(gesamt, 'kosten_dieses_jahr', '€', 0) }}
+  {%- endif %}
+  {%- set faktor = device_entities(gesamt) | select('search', '_verbrauch_je_gradtag$') | first | default('') %}
+  {%- if faktor %}
+
+  🌡️ **Außen heute:** Ø {{ wert(gesamt, 'aussentemperatur_tagesmittel', '°C', 1) }} · Heizgradtage {{ wert(gesamt, 'heizgradtage_heute', '', 1) }}
+  {%- if states(faktor) | is_number %}
+
+  📈 **Verbrauch je Gradtag:** {{ states(faktor) | float | round(2) }} kWh (aus {{ state_attr(faktor, 'ausgewertete_tage') }} Tagen) · nach Außentemperatur bis jetzt zu erwarten: ≈ {{ state_attr(faktor, 'erwartet_heute_kwh') }} kWh
+  {%- else %}
+
+  📈 **Verbrauch je Gradtag:** wird nach den ersten vollständigen Heiztagen berechnet.
+  {%- endif %}
+  {%- set tage = (state_attr(faktor, 'verlauf') or [])[:7] %}
+  {%- if tage %}
+
+  | Tag | Verbrauch | Ø außen | Gradtage | kWh/Gradtag |
+  |:--|--:|--:|--:|--:|
+  {% for t in tage -%}
+  {%- set gt = (t.heizgradtage or 0) + (t.kuehlgradtage or 0) -%}
+  {%- set dt = as_datetime(t.datum) -%}
+  | {{ ['Mo','Di','Mi','Do','Fr','Sa','So'][dt.weekday()] }} {{ dt.strftime('%d.%m.') }} | {{ t.kwh | round(2) }} kWh | {{ t.temp ~ ' °C' if t.temp is defined else '–' }} | {{ gt | round(1) if t.temp is defined else '–' }} | {{ (t.kwh / gt) | round(2) if gt >= 0.5 else '–' }} |
+  {% endfor -%}
+  {%- endif %}
+  {%- endif %}
+  {%- endif %}

@@ -1,0 +1,204 @@
+"""Sensoren für Klima-Verbrauch."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Any
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
+from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import KlimaConfigEntry
+from .const import DOMAIN, FACTOR_DAYS
+from .tracker import Tracker
+
+PERIODS = ("day", "month", "year")
+PERIOD_KEY = {"day": "heute", "month": "monat", "year": "jahr"}
+
+
+@dataclass(frozen=True, kw_only=True)
+class KlimaSensorDescription(SensorEntityDescription):
+    value: Callable[[Tracker, str | None], Any]
+    attrs: Callable[[Tracker, str | None], dict[str, Any]] | None = None
+
+
+def _energy(period: str) -> KlimaSensorDescription:
+    def attrs(t: Tracker, sid: str | None) -> dict[str, Any]:
+        result: dict[str, Any] = {}
+        cost = t.cost(t.energy(sid, period))
+        if cost is not None:
+            result["kosten_eur"] = cost
+        if period == "day":
+            result["gestern_kwh"] = t.yesterday(sid)
+        return result
+
+    return KlimaSensorDescription(
+        key=f"energie_{PERIOD_KEY[period]}",
+        translation_key=f"energy_{period}",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        value=lambda t, sid: t.energy(sid, period),
+        attrs=attrs,
+    )
+
+
+def _cost(period: str) -> KlimaSensorDescription:
+    return KlimaSensorDescription(
+        key=f"kosten_{PERIOD_KEY[period]}",
+        translation_key=f"cost_{period}",
+        device_class=SensorDeviceClass.MONETARY,
+        native_unit_of_measurement="EUR",
+        suggested_display_precision=2,
+        value=lambda t, sid: t.cost(t.energy(sid, period)),
+    )
+
+
+POWER = KlimaSensorDescription(
+    key="leistung",
+    translation_key="power",
+    device_class=SensorDeviceClass.POWER,
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement=UnitOfPower.WATT,
+    suggested_display_precision=0,
+    value=lambda t, sid: t.power(sid) if sid else t.total_power(),
+)
+
+OUTDOOR_MEAN = KlimaSensorDescription(
+    key="aussentemperatur_mittel",
+    translation_key="outdoor_mean",
+    device_class=SensorDeviceClass.TEMPERATURE,
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    suggested_display_precision=1,
+    value=lambda t, sid: t.outdoor_mean(),
+)
+
+
+def _degree_days(kind: str, key: str, base: Callable[[Tracker], float]) -> KlimaSensorDescription:
+    return KlimaSensorDescription(
+        key=key,
+        translation_key=key,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement="Kd",
+        suggested_display_precision=2,
+        icon="mdi:thermometer-lines",
+        value=lambda t, sid: t.degree_days(kind),
+        attrs=lambda t, sid: {"grenztemperatur": base(t)},
+    )
+
+
+def _factor_attrs(t: Tracker, sid: str | None) -> dict[str, Any]:
+    factor, days = t.factor()
+    degree_days = (t.degree_days("hdd") or 0) + (t.degree_days("cdd") or 0)
+    return {
+        "ausgewertete_tage": days,
+        "zeitraum_tage": FACTOR_DAYS,
+        "erwartet_heute_kwh": round(factor * degree_days, 2) if factor is not None else None,
+        "verlauf": t.recent_days(),
+    }
+
+
+FACTOR = KlimaSensorDescription(
+    key="verbrauch_je_gradtag",
+    translation_key="factor",
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement="kWh/Kd",
+    suggested_display_precision=2,
+    icon="mdi:chart-scatter-plot",
+    value=lambda t, sid: t.factor()[0],
+    attrs=_factor_attrs,
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: KlimaConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    tracker = entry.runtime_data
+
+    for sid, unit in tracker.units.items():
+        device = DeviceInfo(
+            identifiers={(DOMAIN, sid)},
+            name=unit["name"],
+            manufacturer="Klima-Verbrauch",
+            model="Klimaanlage",
+        )
+        descriptions = [_energy(p) for p in PERIODS]
+        if unit["current"]:
+            descriptions.insert(0, POWER)
+        async_add_entities(
+            [KlimaSensor(tracker, d, device, f"{sid}_{d.key}", sid) for d in descriptions],
+            config_subentry_id=sid,
+        )
+
+    device = DeviceInfo(
+        identifiers={(DOMAIN, entry.entry_id)},
+        name="Klimaanlagen gesamt",
+        manufacturer="Klima-Verbrauch",
+        model="Summe",
+    )
+    descriptions = [_energy(p) for p in PERIODS]
+    if tracker.has_power:
+        descriptions.insert(0, POWER)
+    if tracker.price > 0:
+        descriptions += [_cost(p) for p in PERIODS]
+    if tracker.outdoor_entity:
+        descriptions += [
+            OUTDOOR_MEAN,
+            _degree_days("hdd", "heizgradtage_heute", lambda t: t.heat_base),
+            _degree_days("cdd", "kuehlgradtage_heute", lambda t: t.cool_base),
+            FACTOR,
+        ]
+    async_add_entities(
+        [KlimaSensor(tracker, d, device, f"{entry.entry_id}_{d.key}", None) for d in descriptions]
+    )
+
+
+class KlimaSensor(SensorEntity):
+    _attr_has_entity_name = True
+    _attr_should_poll = False
+    _unrecorded_attributes = frozenset({"verlauf"})
+    entity_description: KlimaSensorDescription
+
+    def __init__(
+        self,
+        tracker: Tracker,
+        description: KlimaSensorDescription,
+        device: DeviceInfo,
+        unique_id: str,
+        sid: str | None,
+    ) -> None:
+        self.entity_description = description
+        self._tracker = tracker
+        self._sid = sid
+        self._attr_device_info = device
+        self._attr_unique_id = unique_id
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(self._tracker.add_listener(self._update))
+
+    @callback
+    def _update(self) -> None:
+        self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> Any:
+        return self.entity_description.value(self._tracker, self._sid)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.entity_description.attrs is None:
+            return None
+        return self.entity_description.attrs(self._tracker, self._sid)

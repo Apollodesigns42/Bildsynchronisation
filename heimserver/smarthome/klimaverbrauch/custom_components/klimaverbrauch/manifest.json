@@ -1,0 +1,12 @@
+{
+  "domain": "klimaverbrauch",
+  "name": "Klima-Verbrauch",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/apollodesigns42/bildsynchronisation",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "1.0.0"
+}
