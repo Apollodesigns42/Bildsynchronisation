@@ -109,6 +109,48 @@ def _factor_attrs(t: Tracker, sid: str | None) -> dict[str, Any]:
     }
 
 
+COUNTER = KlimaSensorDescription(
+    key="energie_zaehler",
+    translation_key="counter",
+    device_class=SensorDeviceClass.ENERGY,
+    state_class=SensorStateClass.TOTAL_INCREASING,
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    suggested_display_precision=2,
+    value=lambda t, sid: t.counter(),
+)
+
+COP_NOW = KlimaSensorDescription(
+    key="cop_jetzt",
+    translation_key="cop_now",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=1,
+    icon="mdi:heat-pump-outline",
+    value=lambda t, sid: t.cop_now(),
+    attrs=lambda t, sid: {"betriebsart": t.mode(), "raumtemperatur_annahme": t.indoor_temp},
+)
+
+COP_DAY = KlimaSensorDescription(
+    key="cop_heute",
+    translation_key="cop_day",
+    state_class=SensorStateClass.MEASUREMENT,
+    suggested_display_precision=1,
+    icon="mdi:heat-pump-outline",
+    value=lambda t, sid: t.cop_average("day"),
+    attrs=lambda t, sid: {"cop_monat": t.cop_average("month")},
+)
+
+HEAT_DAY = KlimaSensorDescription(
+    key="waerme_heute",
+    translation_key="heat_day",
+    device_class=SensorDeviceClass.ENERGY,
+    state_class=SensorStateClass.TOTAL_INCREASING,
+    native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+    suggested_display_precision=1,
+    icon="mdi:radiator",
+    value=lambda t, sid: t.heat_energy("day"),
+    attrs=lambda t, sid: {"monat_kwh": t.heat_energy("month")},
+)
+
 FACTOR = KlimaSensorDescription(
     key="verbrauch_je_gradtag",
     translation_key="factor",
@@ -136,7 +178,7 @@ async def async_setup_entry(
             model="Klimaanlage",
         )
         descriptions = [_energy(p) for p in PERIODS]
-        if unit["current"]:
+        if tracker.unit_has_power(sid):
             descriptions.insert(0, POWER)
         async_add_entities(
             [KlimaSensor(tracker, d, device, f"{sid}_{d.key}", sid) for d in descriptions],
@@ -149,7 +191,7 @@ async def async_setup_entry(
         manufacturer="Klima-Verbrauch",
         model="Summe",
     )
-    descriptions = [_energy(p) for p in PERIODS]
+    descriptions = [_energy(p) for p in PERIODS] + [COUNTER]
     if tracker.has_power:
         descriptions.insert(0, POWER)
     if tracker.price > 0:
@@ -160,6 +202,9 @@ async def async_setup_entry(
             _degree_days("hdd", "heizgradtage_heute", lambda t: t.heat_base),
             _degree_days("cdd", "kuehlgradtage_heute", lambda t: t.cool_base),
             FACTOR,
+            COP_NOW,
+            COP_DAY,
+            HEAT_DAY,
         ]
     async_add_entities(
         [KlimaSensor(tracker, d, device, f"{entry.entry_id}_{d.key}", None) for d in descriptions]

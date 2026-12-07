@@ -9,7 +9,9 @@
           "heat_base": "Heating base temperature",
           "cool_base": "Cooling base temperature",
           "voltage": "Mains voltage",
-          "power_factor": "Power factor (cos φ)"
+          "power_factor": "Power factor (cos φ)",
+          "multisplit": "Multi-split (all indoor units on one outdoor unit)",
+          "indoor_temp": "Room temperature for COP estimate"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -17,7 +19,9 @@
           "heat_base": "Heating degree days count below this outdoor temperature (typical: 15 °C).",
           "cool_base": "Cooling degree days count above this outdoor temperature.",
           "voltage": "Used to compute power from operating current.",
-          "power_factor": "Used to compute power from operating current. Inverter units: about 0.95."
+          "power_factor": "Used to compute power from operating current. Inverter units: about 0.95.",
+          "multisplit": "Enable if several indoor units share one outdoor unit. Consumption is then counted once and split among running units.",
+          "indoor_temp": "Typical target room temperature."
         },
         "description": "Add your air conditioners afterwards via \"Add air conditioner\"."
       }
@@ -36,7 +40,9 @@
           "heat_base": "Heating base temperature",
           "cool_base": "Cooling base temperature",
           "voltage": "Mains voltage",
-          "power_factor": "Power factor (cos φ)"
+          "power_factor": "Power factor (cos φ)",
+          "multisplit": "Multi-split (all indoor units on one outdoor unit)",
+          "indoor_temp": "Room temperature for COP estimate"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -44,7 +50,9 @@
           "heat_base": "Heating degree days count below this outdoor temperature (typical: 15 °C).",
           "cool_base": "Cooling degree days count above this outdoor temperature.",
           "voltage": "Used to compute power from operating current.",
-          "power_factor": "Used to compute power from operating current. Inverter units: about 0.95."
+          "power_factor": "Used to compute power from operating current. Inverter units: about 0.95.",
+          "multisplit": "Enable if several indoor units share one outdoor unit. Consumption is then counted once and split among running units.",
+          "indoor_temp": "Typical target room temperature."
         }
       }
     }
@@ -61,12 +69,14 @@
           "data": {
             "name": "Name",
             "energy_sensor": "Energy meter (kWh)",
-            "current_sensor": "Operating current (A)"
+            "current_sensor": "Operating current (A)",
+            "climate_entity": "Climate entity"
           },
           "data_description": {
             "name": "e.g. Bedroom",
             "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
-            "current_sensor": "Optional. Enables a current power reading in watts."
+            "current_sensor": "Optional. Enables a current power reading in watts.",
+            "climate_entity": "Required for multi-split: used to detect which indoor units are running."
           }
         },
         "reconfigure": {
@@ -74,12 +84,14 @@
           "data": {
             "name": "Name",
             "energy_sensor": "Energy meter (kWh)",
-            "current_sensor": "Operating current (A)"
+            "current_sensor": "Operating current (A)",
+            "climate_entity": "Climate entity"
           },
           "data_description": {
             "name": "e.g. Bedroom",
             "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
-            "current_sensor": "Optional. Enables a current power reading in watts."
+            "current_sensor": "Optional. Enables a current power reading in watts.",
+            "climate_entity": "Required for multi-split: used to detect which indoor units are running."
           }
         }
       },
@@ -122,6 +134,18 @@
       },
       "cost_year": {
         "name": "Cost this year"
+      },
+      "counter": {
+        "name": "Energy meter"
+      },
+      "cop_now": {
+        "name": "COP now (estimate)"
+      },
+      "cop_day": {
+        "name": "COP today (estimate)"
+      },
+      "heat_day": {
+        "name": "Heat today (estimate)"
       }
     }
   }

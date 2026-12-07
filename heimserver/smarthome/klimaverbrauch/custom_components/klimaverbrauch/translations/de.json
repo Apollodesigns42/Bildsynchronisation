@@ -9,7 +9,9 @@
           "heat_base": "Heizgrenze",
           "cool_base": "Kühlgrenze",
           "voltage": "Netzspannung",
-          "power_factor": "Leistungsfaktor (cos φ)"
+          "power_factor": "Leistungsfaktor (cos φ)",
+          "multisplit": "Multisplit (alle Innengeräte an einem Außengerät)",
+          "indoor_temp": "Raumtemperatur für die COP-Schätzung"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
@@ -17,7 +19,9 @@
           "heat_base": "Unter dieser Außentemperatur zählen Heizgradtage (üblich: 15 °C).",
           "cool_base": "Über dieser Außentemperatur zählen Kühlgradtage.",
           "voltage": "Für die Leistung aus dem Betriebsstrom.",
-          "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95."
+          "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95.",
+          "multisplit": "Einschalten, wenn mehrere Innengeräte an einem Außengerät hängen. Dann wird der Verbrauch nur einmal gezählt und auf die laufenden Geräte verteilt.",
+          "indoor_temp": "Typische Wunschtemperatur in den Räumen."
         },
         "description": "Die Klimaanlagen fügst du danach über „Klimaanlage hinzufügen“ hinzu."
       }
@@ -36,7 +40,9 @@
           "heat_base": "Heizgrenze",
           "cool_base": "Kühlgrenze",
           "voltage": "Netzspannung",
-          "power_factor": "Leistungsfaktor (cos φ)"
+          "power_factor": "Leistungsfaktor (cos φ)",
+          "multisplit": "Multisplit (alle Innengeräte an einem Außengerät)",
+          "indoor_temp": "Raumtemperatur für die COP-Schätzung"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
@@ -44,7 +50,9 @@
           "heat_base": "Unter dieser Außentemperatur zählen Heizgradtage (üblich: 15 °C).",
           "cool_base": "Über dieser Außentemperatur zählen Kühlgradtage.",
           "voltage": "Für die Leistung aus dem Betriebsstrom.",
-          "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95."
+          "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95.",
+          "multisplit": "Einschalten, wenn mehrere Innengeräte an einem Außengerät hängen. Dann wird der Verbrauch nur einmal gezählt und auf die laufenden Geräte verteilt.",
+          "indoor_temp": "Typische Wunschtemperatur in den Räumen."
         }
       }
     }
@@ -61,12 +69,14 @@
           "data": {
             "name": "Name",
             "energy_sensor": "Energiezähler (kWh)",
-            "current_sensor": "Betriebsstrom (A)"
+            "current_sensor": "Betriebsstrom (A)",
+            "climate_entity": "Klimagerät"
           },
           "data_description": {
             "name": "z. B. Schlafzimmer",
             "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
-            "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt."
+            "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt.",
+            "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen."
           }
         },
         "reconfigure": {
@@ -74,12 +84,14 @@
           "data": {
             "name": "Name",
             "energy_sensor": "Energiezähler (kWh)",
-            "current_sensor": "Betriebsstrom (A)"
+            "current_sensor": "Betriebsstrom (A)",
+            "climate_entity": "Klimagerät"
           },
           "data_description": {
             "name": "z. B. Schlafzimmer",
             "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
-            "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt."
+            "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt.",
+            "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen."
           }
         }
       },
@@ -122,6 +134,18 @@
       },
       "cost_year": {
         "name": "Kosten dieses Jahr"
+      },
+      "counter": {
+        "name": "Energie Zählerstand"
+      },
+      "cop_now": {
+        "name": "COP jetzt (Schätzung)"
+      },
+      "cop_day": {
+        "name": "COP heute (Schätzung)"
+      },
+      "heat_day": {
+        "name": "Wärme heute (Schätzung)"
       }
     }
   }

@@ -1,4 +1,4 @@
-"""Zählt den Verbrauch der Klimaanlagen und die Gradtage mit."""
+"""Zählt den Verbrauch der Klimaanlagen, die Gradtage und die geschätzte Wärme mit."""
 
 from __future__ import annotations
 
@@ -18,16 +18,27 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_CLIMATE,
     CONF_COOL_BASE,
     CONF_CURRENT,
     CONF_ENERGY,
     CONF_HEAT_BASE,
+    CONF_INDOOR_TEMP,
+    CONF_MULTISPLIT,
     CONF_OUTDOOR,
     CONF_POWER_FACTOR,
     CONF_PRICE,
     CONF_VOLTAGE,
+    COP_DELTA_AUSSEN,
+    COP_DELTA_INNEN,
+    COP_DELTA_KUEHL_AUSSEN,
+    COP_DELTA_KUEHL_INNEN,
+    COP_GUETEGRAD,
+    COP_MAX,
+    COP_MIN,
     DEFAULT_COOL_BASE,
     DEFAULT_HEAT_BASE,
+    DEFAULT_INDOOR_TEMP,
     DEFAULT_POWER_FACTOR,
     DEFAULT_PRICE,
     DEFAULT_VOLTAGE,
@@ -44,6 +55,8 @@ SAVE_DELAY = 60
 # Längere Lücken (z. B. Neustart, Sensor offline) werden nicht hochgerechnet.
 MAX_GAP = timedelta(hours=3)
 DAY_SECONDS = 86400.0
+KELVIN = 273.15
+NOT_RUNNING = ("off", STATE_UNAVAILABLE, STATE_UNKNOWN)
 
 
 def _float(state: Any) -> float | None:
@@ -63,6 +76,11 @@ def _empty_outdoor() -> dict[str, Any]:
     return {"int": 0.0, "secs": 0.0, "hdd": 0.0, "cdd": 0.0, "last_t": None, "last_ts": None}
 
 
+def _empty_heat() -> dict[str, Any]:
+    # Geschätzte abgegebene Wärme/Kälte und der Strom, für den es eine Schätzung gab.
+    return {"day": 0.0, "day_el": 0.0, "month": 0.0, "month_el": 0.0}
+
+
 class Tracker:
     """Ein Tracker pro Konfigurationseintrag."""
 
@@ -76,12 +94,15 @@ class Tracker:
         self.cool_base: float = float(opts.get(CONF_COOL_BASE, DEFAULT_COOL_BASE))
         self.voltage: float = float(opts.get(CONF_VOLTAGE, DEFAULT_VOLTAGE))
         self.power_factor: float = float(opts.get(CONF_POWER_FACTOR, DEFAULT_POWER_FACTOR))
+        self.multisplit: bool = bool(opts.get(CONF_MULTISPLIT, False))
+        self.indoor_temp: float = float(opts.get(CONF_INDOOR_TEMP, DEFAULT_INDOOR_TEMP))
 
         self.units: dict[str, dict[str, Any]] = {
             sid: {
                 "name": sub.title,
                 "energy": sub.data[CONF_ENERGY],
                 "current": sub.data.get(CONF_CURRENT) or None,
+                "climate": sub.data.get(CONF_CLIMATE) or None,
             }
             for sid, sub in entry.subentries.items()
             if sub.subentry_type == SUBENTRY_TYPE
@@ -105,6 +126,8 @@ class Tracker:
             "year": stored.get("year") or now.strftime("%Y"),
             "units": stored.get("units") or {},
             "outdoor": stored.get("outdoor") or _empty_outdoor(),
+            "heat": {**_empty_heat(), **(stored.get("heat") or {})},
+            "counter": float(stored.get("counter") or 0.0),
             "history": stored.get("history") or [],
         }
         # Nur die aktuell konfigurierten Anlagen behalten.
@@ -128,10 +151,11 @@ class Tracker:
             if value is not None and self.data["units"][sid]["last"] is None:
                 self.data["units"][sid]["last"] = value
 
-        currents = [u["current"] for u in self.units.values() if u["current"]]
-        if currents:
+        watched = [u["current"] for u in self.units.values() if u["current"]]
+        watched += [u["climate"] for u in self.units.values() if u["climate"]]
+        if watched:
             self._unsubs.append(
-                async_track_state_change_event(self.hass, currents, self._on_current)
+                async_track_state_change_event(self.hass, watched, self._on_other)
             )
         if self.outdoor_entity:
             self._unsubs.append(
@@ -175,6 +199,48 @@ class Tracker:
     def _save(self) -> None:
         self._store.async_delay_save(lambda: self.data, SAVE_DELAY)
 
+    @callback
+    def _on_other(self, event: Event[EventStateChangedData]) -> None:
+        self._notify()
+
+    # ------------------------------------------------------------- Betrieb
+
+    def running(self, sid: str) -> bool:
+        """Läuft die Anlage? Ohne Klimagerät-Entität: unbekannt, gilt als ja."""
+        climate = self.units[sid]["climate"]
+        if not climate:
+            return True
+        state = self.hass.states.get(climate)
+        return state is not None and state.state not in NOT_RUNNING
+
+    def _running_units(self) -> list[str]:
+        return [sid for sid in self.units if self.running(sid)]
+
+    def mode(self) -> str | None:
+        """heat, cool oder None – aus den Klimageräten, sonst aus der Außentemperatur."""
+        modes = set()
+        for sid in self._running_units():
+            climate = self.units[sid]["climate"]
+            state = self.hass.states.get(climate) if climate else None
+            if state is None:
+                continue
+            action = str(state.attributes.get("hvac_action") or "")
+            value = action if action in ("heating", "cooling") else state.state
+            if value in ("heat", "heating"):
+                modes.add("heat")
+            elif value in ("cool", "cooling", "dry"):
+                modes.add("cool")
+        if len(modes) == 1:
+            return modes.pop()
+        temp = self.outdoor_now()
+        if temp is None:
+            return None
+        if temp < self.heat_base:
+            return "heat"
+        if temp > self.cool_base:
+            return "cool"
+        return None
+
     # ------------------------------------------------------------- Energie
 
     def _energy_handler(self, sid: str) -> Callable[[Event[EventStateChangedData]], None]:
@@ -200,35 +266,89 @@ class Tracker:
         delta = value - last
         if delta <= 0 or delta > MAX_STEP_KWH:
             return
-        unit["day"] += delta
-        unit["month"] += delta
-        unit["year"] += delta
+
+        if not self.multisplit:
+            self._book(delta, {sid: 1.0})
+            return
+
+        # Multisplit: Jedes laufende Innengerät meldet den Verbrauch des ganzen
+        # Außengeräts. Gezählt wird nur das erste laufende Innengerät, und der
+        # Verbrauch wird gleichmäßig auf alle laufenden Innengeräte verteilt.
+        running = self._running_units()
+        if running and sid not in running:
+            # Meldet einen Schritt, obwohl es aus ist (Nachlauf): dem Gerät zuordnen.
+            running = [sid]
+        if not running:
+            running = [sid]
+        if sid != running[0]:
+            return
+        share = 1.0 / len(running)
+        self._book(delta, {r: share for r in running})
+
+    @callback
+    def _book(self, delta: float, shares: dict[str, float]) -> None:
+        units = self.data["units"]
+        for sid, share in shares.items():
+            part = delta * share
+            units[sid]["day"] += part
+            units[sid]["month"] += part
+            units[sid]["year"] += part
+        self.data["counter"] += delta
+        cop = self.cop_now()
+        if cop is not None:
+            heat = self.data["heat"]
+            heat["day"] += delta * cop
+            heat["day_el"] += delta
+            heat["month"] += delta * cop
+            heat["month_el"] += delta
 
     # -------------------------------------------------------------- Leistung
 
-    @callback
-    def _on_current(self, event: Event[EventStateChangedData]) -> None:
-        self._notify()
-
-    def power(self, sid: str) -> float | None:
+    def _amps(self, sid: str) -> float | None:
         entity = self.units[sid]["current"]
-        if not entity:
-            return None
-        amps = _float(self.hass.states.get(entity))
-        if amps is None:
-            return None
-        return max(0.0, amps * self.voltage * self.power_factor)
+        return _float(self.hass.states.get(entity)) if entity else None
 
     def total_power(self) -> float | None:
-        values = [self.power(sid) for sid in self.units if self.units[sid]["current"]]
-        values = [v for v in values if v is not None]
-        return sum(values) if values else None
+        if not self.multisplit:
+            values = [self.power(sid) for sid in self.units if self.units[sid]["current"]]
+            values = [v for v in values if v is not None]
+            return round(sum(values), 1) if values else None
+        # Multisplit: Der Strom gehört zum Außengerät und ist auf allen
+        # Innengeräten gleich – nur einmal zählen.
+        amps = [a for a in (self._amps(sid) for sid in self.units) if a is not None]
+        if not amps:
+            return None
+        return round(max(0.0, max(amps) * self.voltage * self.power_factor), 1)
+
+    def power(self, sid: str) -> float | None:
+        if not self.multisplit:
+            amps = self._amps(sid)
+            if amps is None:
+                return None
+            return round(max(0.0, amps * self.voltage * self.power_factor), 1)
+        total = self.total_power()
+        if total is None:
+            return None
+        running = self._running_units()
+        if sid not in running:
+            return 0.0
+        return round(total / len(running), 1)
 
     @property
     def has_power(self) -> bool:
         return any(u["current"] for u in self.units.values())
 
+    def unit_has_power(self, sid: str) -> bool:
+        if self.multisplit:
+            return self.has_power
+        return bool(self.units[sid]["current"])
+
     # ---------------------------------------------------------- Außentemperatur
+
+    def outdoor_now(self) -> float | None:
+        if not self.outdoor_entity:
+            return None
+        return _float(self.hass.states.get(self.outdoor_entity))
 
     @callback
     def _on_outdoor(self, event: Event[EventStateChangedData]) -> None:
@@ -274,6 +394,37 @@ class Tracker:
         self._notify()
         self._save()
 
+    # ------------------------------------------------------------------- COP
+
+    def cop_now(self) -> float | None:
+        """Geschätzter COP (Heizen) bzw. EER (Kühlen) aus Außen- und Raumtemperatur.
+
+        Modell: Carnot-Wirkungsgrad mal Gütegrad, mit typischen Abständen von
+        Verflüssigungs- und Verdampfungstemperatur zur Luft. Keine Messung.
+        """
+        temp = self.outdoor_now()
+        mode = self.mode()
+        if temp is None or mode is None:
+            return None
+        if mode == "heat":
+            hot = self.indoor_temp + COP_DELTA_INNEN + KELVIN
+            cold = temp - COP_DELTA_AUSSEN + KELVIN
+            ideal = hot / (hot - cold) if hot > cold else COP_MAX
+        else:
+            hot = temp + COP_DELTA_KUEHL_AUSSEN + KELVIN
+            cold = self.indoor_temp - COP_DELTA_KUEHL_INNEN + KELVIN
+            ideal = cold / (hot - cold) if hot > cold else COP_MAX
+        return round(min(COP_MAX, max(COP_MIN, ideal * COP_GUETEGRAD)), 2)
+
+    def heat_energy(self, period: str) -> float:
+        return round(self.data["heat"][period], 2)
+
+    def cop_average(self, period: str) -> float | None:
+        heat = self.data["heat"]
+        if heat[f"{period}_el"] <= 0:
+            return None
+        return round(heat[period] / heat[f"{period}_el"], 2)
+
     # ------------------------------------------------------------ Tageswechsel
 
     @callback
@@ -283,11 +434,14 @@ class Tracker:
             return
         self._finish_day()
         self.data["day"] = today
+        heat = self.data["heat"]
+        heat.update(day=0.0, day_el=0.0)
         for unit in self.data["units"].values():
             unit["day"] = 0.0
         month, year = now.strftime("%Y-%m"), now.strftime("%Y")
         if self.data["month"] != month:
             self.data["month"] = month
+            heat.update(month=0.0, month_el=0.0)
             for unit in self.data["units"].values():
                 unit["month"] = 0.0
         if self.data["year"] != year:
@@ -309,6 +463,9 @@ class Tracker:
                 self.units[sid]["name"]: round(u["day"], 3) for sid, u in units.items()
             },
         }
+        cop = self.cop_average("day")
+        if cop is not None:
+            entry["cop"] = cop
         out = self.data["outdoor"]
         if out["secs"] > 0:
             entry["temp"] = round(out["int"] / out["secs"], 1)
@@ -327,6 +484,9 @@ class Tracker:
         if sid is not None:
             return round(units[sid][period], 3)
         return round(sum(u[period] for u in units.values()), 3)
+
+    def counter(self) -> float:
+        return round(self.data["counter"], 3)
 
     def yesterday(self, sid: str | None) -> float | None:
         units = self.data["units"]

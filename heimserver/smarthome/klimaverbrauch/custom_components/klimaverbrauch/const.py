@@ -10,16 +10,30 @@ CONF_HEAT_BASE = "heat_base"
 CONF_COOL_BASE = "cool_base"
 CONF_VOLTAGE = "voltage"
 CONF_POWER_FACTOR = "power_factor"
+CONF_MULTISPLIT = "multisplit"
+CONF_INDOOR_TEMP = "indoor_temp"
 
 # Pro Klimaanlage (subentry.data)
 CONF_ENERGY = "energy_sensor"
 CONF_CURRENT = "current_sensor"
+CONF_CLIMATE = "climate_entity"
 
 DEFAULT_PRICE = 0.30
 DEFAULT_HEAT_BASE = 15.0
 DEFAULT_COOL_BASE = 22.0
 DEFAULT_VOLTAGE = 230.0
 DEFAULT_POWER_FACTOR = 0.95
+DEFAULT_INDOOR_TEMP = 21.0
+
+# Modell für den geschätzten COP: Gütegrad gegenüber Carnot und
+# Temperaturabstände von Verflüssiger/Verdampfer zur Luft.
+COP_GUETEGRAD = 0.5
+COP_DELTA_INNEN = 20.0
+COP_DELTA_AUSSEN = 6.0
+COP_DELTA_KUEHL_INNEN = 12.0
+COP_DELTA_KUEHL_AUSSEN = 12.0
+COP_MIN = 1.0
+COP_MAX = 7.0
 
 HISTORY_DAYS = 400
 FACTOR_DAYS = 30

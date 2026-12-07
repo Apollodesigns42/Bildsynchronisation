@@ -17,6 +17,7 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_NAME
 from homeassistant.core import callback
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     EntitySelector,
     EntitySelectorConfig,
     NumberSelector,
@@ -26,16 +27,20 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_CLIMATE,
     CONF_COOL_BASE,
     CONF_CURRENT,
     CONF_ENERGY,
     CONF_HEAT_BASE,
+    CONF_INDOOR_TEMP,
+    CONF_MULTISPLIT,
     CONF_OUTDOOR,
     CONF_POWER_FACTOR,
     CONF_PRICE,
     CONF_VOLTAGE,
     DEFAULT_COOL_BASE,
     DEFAULT_HEAT_BASE,
+    DEFAULT_INDOOR_TEMP,
     DEFAULT_POWER_FACTOR,
     DEFAULT_PRICE,
     DEFAULT_VOLTAGE,
@@ -58,6 +63,9 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_OUTDOOR, description={"suggested_value": outdoor} if outdoor else None
             ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="temperature")),
+            vol.Required(
+                CONF_MULTISPLIT, default=values.get(CONF_MULTISPLIT, False)
+            ): BooleanSelector(),
             vol.Required(CONF_PRICE, default=values.get(CONF_PRICE, DEFAULT_PRICE)): _number(
                 0, 5, 0.001, "€/kWh"
             ),
@@ -67,6 +75,9 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_COOL_BASE, default=values.get(CONF_COOL_BASE, DEFAULT_COOL_BASE)
             ): _number(15, 35, 0.5, "°C"),
+            vol.Required(
+                CONF_INDOOR_TEMP, default=values.get(CONF_INDOOR_TEMP, DEFAULT_INDOOR_TEMP)
+            ): _number(15, 30, 0.5, "°C"),
             vol.Required(
                 CONF_VOLTAGE, default=values.get(CONF_VOLTAGE, DEFAULT_VOLTAGE)
             ): _number(100, 400, 1, "V"),
@@ -79,6 +90,7 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
 
 def _unit_schema(values: dict[str, Any]) -> vol.Schema:
     current = values.get(CONF_CURRENT)
+    climate = values.get(CONF_CLIMATE)
     return vol.Schema(
         {
             vol.Required(CONF_NAME, default=values.get(CONF_NAME, "")): TextSelector(),
@@ -88,6 +100,9 @@ def _unit_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Optional(
                 CONF_CURRENT, description={"suggested_value": current} if current else None
             ): EntitySelector(EntitySelectorConfig(domain="sensor", device_class="current")),
+            vol.Optional(
+                CONF_CLIMATE, description={"suggested_value": climate} if climate else None
+            ): EntitySelector(EntitySelectorConfig(domain="climate")),
         }
     )
 

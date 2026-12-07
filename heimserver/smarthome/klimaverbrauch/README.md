@@ -4,6 +4,8 @@ Eine eigene Home-Assistant-Integration, die den Stromverbrauch der Klimaanlagen 
 - **aktuell** in Watt
 - **heute, gestern, diesen Monat, dieses Jahr** in kWh, dazu die Kosten
 - im **Verhältnis zur Außentemperatur**: Tagesmittel, Heizgradtage und *Verbrauch je Gradtag*
+- einen **geschätzten COP** und die daraus geschätzte abgegebene Wärme
+- korrekt auch bei **Multisplit-Anlagen**, also mehreren Innengeräten an einem Außengerät
 
 Die Integration liest nur vorhandene Sensoren und schaltet nichts.
 
@@ -15,8 +17,12 @@ Die Integration *Mitsubishi WF-RAC* liefert pro Klimaanlage diese Sensoren:
 |---|---|
 | **Energy Usage Total** (kWh) | Pflicht. Das ist der fortlaufende Zähler. |
 | **Operating Current** (A) | Optional, für die Leistung in Watt. **Ist standardmäßig deaktiviert.** |
+| Klimagerät (`climate.…`) | Bei Multisplit nötig, damit erkannt wird, welche Innengeräte laufen |
 
-**Betriebsstrom aktivieren:** *Einstellungen → Geräte & Dienste → Mitsubishi WF-RAC → Gerät → „+ … deaktivierte Entitäten“ → Operating Current → Aktivieren.* Das für beide Anlagen machen.
+**Betriebsstrom aktivieren:** *Einstellungen → Geräte & Dienste → Mitsubishi WF-RAC → Gerät → „+ … deaktivierte Entitäten“ → Operating Current → Aktivieren.*
+- **Bei Multisplit nur bei einem Innengerät aktivieren.** Der Wert gehört zum Außengerät und ist bei allen Innengeräten gleich.
+- Jeder dieser Betriebsdaten-Sensoren fragt das WLAN-Modul einmal pro Minute ab. Laut Integration kann das bei manchen Modulen den Energiezähler stören. Deshalb nicht mehr davon einschalten als nötig.
+- Bei alter Firmware zeigt der Betriebsstrom dauerhaft 0. Dann den Sensor wieder deaktivieren, der Verbrauch in kWh funktioniert trotzdem.
 
 Bei älteren Versionen ohne „Energy Usage Total“ geht auch „Energy Usage“. Dieser Zähler beginnt bei jedem Einschalten neu bei 0, das erkennt Klima-Verbrauch.
 
@@ -24,6 +30,26 @@ Bei älteren Versionen ohne „Energy Usage Total“ geht auch „Energy Usage�
 - Die Anlage meldet den Verbrauch nur in Schritten von 0,25 kWh. Einzelne Tageswerte sind deshalb grob, über Wochen und Monate gleicht sich das aus.
 - Pro Laufzeit gehen im Schnitt etwa 0,1 kWh verloren.
 - Die Leistung in Watt wird aus Strom × Spannung × cos φ geschätzt.
+
+## Multisplit
+
+Bei einer Multisplit-Anlage meldet **jedes laufende Innengerät den Verbrauch des ganzen Außengeräts**. Würde man die Zähler einfach addieren, zählt der Verbrauch doppelt, sobald zwei Räume gleichzeitig laufen. Mit der Einstellung **Multisplit** macht Klima-Verbrauch deshalb Folgendes:
+
+- **Gesamt:** Ein Verbrauchsschritt wird nur einmal gezählt, und zwar vom ersten gerade laufenden Innengerät.
+- **Pro Raum:** Der Verbrauch wird gleichmäßig auf die gerade laufenden Innengeräte verteilt. Das ist eine Schätzung, denn das Außengerät misst nicht, wie viel jeder Raum bekommt. Läuft nur ein Raum, ist die Zuordnung exakt.
+- **Leistung:** Der Betriebsstrom des Außengeräts zählt einmal und wird ebenso auf die laufenden Räume verteilt.
+
+Beim Wechsel, welches Gerät gerade läuft, kann ein angefangener 0,25-kWh-Schritt einmal zu viel oder zu wenig zählen. Über einen Monat fällt das kaum ins Gewicht. Genau wird es nur mit einem eigenen Zwischenstecker oder Zähler in der Zuleitung des Außengeräts.
+
+## COP (Schätzung)
+
+Der COP ist das Verhältnis von abgegebener Wärme zu verbrauchtem Strom. Die Wärme misst die Anlage nicht, deshalb **schätzt** Klima-Verbrauch den COP mit einem Modell:
+- Grundlage ist der Carnot-Wirkungsgrad zwischen Raum und Außenluft, mit typischen Temperaturabständen an den Wärmetauschern.
+- Davon wird ein Gütegrad von 50 % angesetzt.
+- Bei 21 °C innen ergibt das etwa COP 4,2 bei +10 °C, 3,7 bei +5 °C, 3,3 bei 0 °C und 3,0 bei −5 °C.
+- Beim Kühlen wird entsprechend die Kältezahl (EER) geschätzt.
+
+Das zeigt, **wie stark die Effizienz mit der Kälte sinkt**. Es ist keine Messung: Teillast, Abtauen und Lüfterstufe sind nicht berücksichtigt. Ob tatsächlich effizient geheizt wird, zeigt besser der gemessene **Verbrauch je Gradtag**.
 
 ## Installation
 
@@ -41,12 +67,15 @@ Dann in Home Assistant:
 2. Diese Einstellungen vornehmen (später änderbar unter *Konfigurieren*):
    - **Außentemperatur-Sensor:** dein X-Sense draußen
    - **Strompreis** in €/kWh
+   - **Multisplit:** einschalten, wenn die Innengeräte an einem Außengerät hängen
    - **Heizgrenze** 15 °C, **Kühlgrenze** 22 °C
+   - **Raumtemperatur für die COP-Schätzung:** z. B. 21 °C
    - **Spannung** 230 V, **cos φ** 0,95
 3. Bei der Integration auf **„Klimaanlage hinzufügen“** klicken, je Anlage einmal:
    - **Name:** `Klima Schlafzimmer` bzw. `Klima Kinderzimmer`
    - **Energiezähler:** *Energy Usage Total* der Anlage
-   - **Betriebsstrom:** *Operating Current* der Anlage
+   - **Betriebsstrom:** *Operating Current*. Bei Multisplit nur bei der Anlage eintragen, bei der er aktiviert ist.
+   - **Klimagerät:** die `climate.…`-Entität der Anlage
 
 Gezählt wird ab der Einrichtung. Werte aus der Zeit davor gibt es nicht.
 
@@ -63,6 +92,9 @@ Gezählt wird ab der Einrichtung. Werte aus der Zeit davor gibt es nicht.
 - `…_aussentemperatur_tagesmittel`: Mittelwert seit Mitternacht
 - `…_heizgradtage_heute` und `…_kuehlgradtage_heute`
 - `…_verbrauch_je_gradtag`
+- `…_energie_zahlerstand`: fortlaufender Gesamtzähler, der richtige Sensor fürs Energie-Dashboard
+- `…_cop_jetzt_schatzung` und `…_cop_heute_schatzung` (Attribut `cop_monat`)
+- `…_warme_heute_schatzung`: geschätzte abgegebene Wärme in kWh
 
 ### Was ist „Verbrauch je Gradtag“?
 
@@ -78,9 +110,14 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 
 - **`karte-uebersicht.yaml`:** eine Markdown-Karte mit Tabelle, Kosten, Außentemperatur und den letzten 7 Tagen. Sie findet alle Sensoren von selbst. Einfügen über *Dashboard bearbeiten → + → Karte hinzufügen → Markdown → Code-Editor anzeigen*.
 - **`karten-diagramme.yaml`:** drei Diagramme mit dem Verbrauch pro Tag, dem Verbrauch pro Monat und dem Verbrauch im Vergleich zur Außentemperatur. Jede Karte über *Manuell* einzeln einfügen.
-- **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* kannst du zusätzlich je Anlage den *Energy Usage Total* eintragen.
+- **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Von 1.0 auf 1.1 bei Multisplit:**
+1. Nach dem Aktualisieren bei der Integration auf *Konfigurieren* gehen und **Multisplit** einschalten.
+2. Bei jeder Klimaanlage über *⋮ → Neu konfigurieren* das **Klimagerät** eintragen.
+3. Die mit 1.0 gezählten Werte sind doppelt. Am einfachsten löschst du die Integration und legst sie neu an, damit sie neu zu zählen beginnt.
 
 - **Aktualisieren:** Den `cp`-Befehl von oben erneut ausführen und Home Assistant neu starten. Die Zählerstände bleiben erhalten. Sie liegen in `config/.storage/klimaverbrauch.*`.
 - **Entfernen:** Die Integration in Home Assistant löschen und danach `config/custom_components/klimaverbrauch` entfernen.
