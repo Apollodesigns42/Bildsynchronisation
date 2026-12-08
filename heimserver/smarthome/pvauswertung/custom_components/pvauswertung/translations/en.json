@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PV-Auswertung",
+        "data": {
+          "production": "Production (meter)",
+          "grid_import": "Grid import (meter)",
+          "grid_export": "Grid export (meter)",
+          "battery_charge": "Battery charged (meter)",
+          "battery_discharge": "Battery discharged (meter)",
+          "battery_soc": "Battery state of charge (%)",
+          "battery_capacity": "Battery rated capacity",
+          "string1_power": "String 1 power (W)",
+          "string1_kwp": "String 1 peak power (kWp)",
+          "string2_power": "String 2 power (W)",
+          "string2_kwp": "String 2 peak power (kWp)",
+          "price": "Electricity price",
+          "feed_in": "Feed-in tariff"
+        },
+        "data_description": {},
+        "description": "Select lifetime meters. Past months are taken from Home Assistant statistics."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PV-Auswertung",
+        "data": {
+          "production": "Production (meter)",
+          "grid_import": "Grid import (meter)",
+          "grid_export": "Grid export (meter)",
+          "battery_charge": "Battery charged (meter)",
+          "battery_discharge": "Battery discharged (meter)",
+          "battery_soc": "Battery state of charge (%)",
+          "battery_capacity": "Battery rated capacity",
+          "string1_power": "String 1 power (W)",
+          "string1_kwp": "String 1 peak power (kWp)",
+          "string2_power": "String 2 power (W)",
+          "string2_kwp": "String 2 peak power (kWp)",
+          "price": "Electricity price",
+          "feed_in": "Feed-in tariff"
+        },
+        "data_description": {}
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "produktion_monat": {
+        "name": "Production this month"
+      },
+      "eigenverbrauch_monat": {
+        "name": "Self-consumption this month"
+      },
+      "einspeisung_monat": {
+        "name": "Export this month"
+      },
+      "netzbezug_monat": {
+        "name": "Grid import this month"
+      },
+      "hausverbrauch_monat": {
+        "name": "House consumption this month"
+      },
+      "autarkie_monat": {
+        "name": "Self-sufficiency this month"
+      },
+      "eigenverbrauchsquote_monat": {
+        "name": "Self-consumption rate this month"
+      },
+      "produktion_jahr": {
+        "name": "Production this year"
+      },
+      "autarkie_jahr": {
+        "name": "Self-sufficiency this year"
+      },
+      "eigenverbrauchsquote_jahr": {
+        "name": "Self-consumption rate this year"
+      },
+      "specific_yield": {
+        "name": "Specific yield this month"
+      },
+      "soh": {
+        "name": "Battery SOH (estimate)"
+      },
+      "capacity": {
+        "name": "Battery usable capacity (estimate)"
+      },
+      "cycles": {
+        "name": "Battery full cycles"
+      },
+      "efficiency": {
+        "name": "Battery efficiency (12 months)"
+      },
+      "string_deviation": {
+        "name": "String deviation (7 days)"
+      }
+    }
+  }
+}

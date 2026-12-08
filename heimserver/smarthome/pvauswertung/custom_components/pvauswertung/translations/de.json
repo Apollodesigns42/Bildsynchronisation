@@ -1,0 +1,132 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "PV-Auswertung",
+        "data": {
+          "production": "Produktion (Zählerstand)",
+          "grid_import": "Netzbezug (Zählerstand)",
+          "grid_export": "Einspeisung (Zählerstand)",
+          "battery_charge": "Speicher geladen (Zählerstand)",
+          "battery_discharge": "Speicher entladen (Zählerstand)",
+          "battery_soc": "Ladestand des Speichers (%)",
+          "battery_capacity": "Nennkapazität des Speichers",
+          "string1_power": "Leistung String 1 (W)",
+          "string1_kwp": "Leistung String 1 (kWp)",
+          "string2_power": "Leistung String 2 (W)",
+          "string2_kwp": "Leistung String 2 (kWp)",
+          "price": "Strompreis",
+          "feed_in": "Einspeisevergütung"
+        },
+        "data_description": {
+          "production": "Fortlaufender Zähler der PV-Erzeugung, z. B. „Inverter: Energy Production Total Lifetime“.",
+          "grid_import": "z. B. „Inverter: Energy Grid Import Lifetime“.",
+          "grid_export": "z. B. „Inverter: Energy Grid Export Lifetime“.",
+          "battery_charge": "z. B. „Battery: Energy Charge Lifetime“.",
+          "battery_discharge": "z. B. „Battery: Energy Discharge Lifetime“.",
+          "battery_soc": "z. B. „Battery: Energy Charge Level“. Für die SOH-Schätzung.",
+          "battery_capacity": "Laut Datenblatt bzw. „Battery: Energy Capacity“.",
+          "string1_power": "z. B. „Inverter: Power DC String 1“.",
+          "string1_kwp": "Module × Modulleistung, z. B. 10 × 380 W = 3,8 kWp.",
+          "string2_power": "z. B. „Inverter: Power DC String 2“.",
+          "string2_kwp": "",
+          "price": "Für die Ersparnis durch Eigenverbrauch.",
+          "feed_in": "Netto je kWh."
+        },
+        "description": "Fortlaufende Zählerstände (Lifetime) eintragen. Vergangene Monate werden aus der Statistik von Home Assistant übernommen."
+      }
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "PV-Auswertung",
+        "data": {
+          "production": "Produktion (Zählerstand)",
+          "grid_import": "Netzbezug (Zählerstand)",
+          "grid_export": "Einspeisung (Zählerstand)",
+          "battery_charge": "Speicher geladen (Zählerstand)",
+          "battery_discharge": "Speicher entladen (Zählerstand)",
+          "battery_soc": "Ladestand des Speichers (%)",
+          "battery_capacity": "Nennkapazität des Speichers",
+          "string1_power": "Leistung String 1 (W)",
+          "string1_kwp": "Leistung String 1 (kWp)",
+          "string2_power": "Leistung String 2 (W)",
+          "string2_kwp": "Leistung String 2 (kWp)",
+          "price": "Strompreis",
+          "feed_in": "Einspeisevergütung"
+        },
+        "data_description": {
+          "production": "Fortlaufender Zähler der PV-Erzeugung, z. B. „Inverter: Energy Production Total Lifetime“.",
+          "grid_import": "z. B. „Inverter: Energy Grid Import Lifetime“.",
+          "grid_export": "z. B. „Inverter: Energy Grid Export Lifetime“.",
+          "battery_charge": "z. B. „Battery: Energy Charge Lifetime“.",
+          "battery_discharge": "z. B. „Battery: Energy Discharge Lifetime“.",
+          "battery_soc": "z. B. „Battery: Energy Charge Level“. Für die SOH-Schätzung.",
+          "battery_capacity": "Laut Datenblatt bzw. „Battery: Energy Capacity“.",
+          "string1_power": "z. B. „Inverter: Power DC String 1“.",
+          "string1_kwp": "Module × Modulleistung, z. B. 10 × 380 W = 3,8 kWp.",
+          "string2_power": "z. B. „Inverter: Power DC String 2“.",
+          "string2_kwp": "",
+          "price": "Für die Ersparnis durch Eigenverbrauch.",
+          "feed_in": "Netto je kWh."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "produktion_monat": {
+        "name": "Produktion diesen Monat"
+      },
+      "eigenverbrauch_monat": {
+        "name": "Eigenverbrauch diesen Monat"
+      },
+      "einspeisung_monat": {
+        "name": "Einspeisung diesen Monat"
+      },
+      "netzbezug_monat": {
+        "name": "Netzbezug diesen Monat"
+      },
+      "hausverbrauch_monat": {
+        "name": "Hausverbrauch diesen Monat"
+      },
+      "autarkie_monat": {
+        "name": "Autarkie diesen Monat"
+      },
+      "eigenverbrauchsquote_monat": {
+        "name": "Eigenverbrauchsquote diesen Monat"
+      },
+      "produktion_jahr": {
+        "name": "Produktion dieses Jahr"
+      },
+      "autarkie_jahr": {
+        "name": "Autarkie dieses Jahr"
+      },
+      "eigenverbrauchsquote_jahr": {
+        "name": "Eigenverbrauchsquote dieses Jahr"
+      },
+      "specific_yield": {
+        "name": "Spezifischer Ertrag diesen Monat"
+      },
+      "soh": {
+        "name": "Speicher SOH (Schätzung)"
+      },
+      "capacity": {
+        "name": "Speicher nutzbare Kapazität (Schätzung)"
+      },
+      "cycles": {
+        "name": "Speicher Vollzyklen"
+      },
+      "efficiency": {
+        "name": "Speicher Wirkungsgrad (12 Monate)"
+      },
+      "string_deviation": {
+        "name": "String-Abweichung (7 Tage)"
+      }
+    }
+  }
+}
