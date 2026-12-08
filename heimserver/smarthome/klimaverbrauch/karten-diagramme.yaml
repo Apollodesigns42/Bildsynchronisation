@@ -32,19 +32,31 @@ entities:
     name: Gesamt
 
 ---
-# 3) Verbrauch und Außentemperatur im Vergleich (Tageswerte, 30 Tage)
-type: statistics-graph
+# 3) Verbrauch und Außentemperatur untereinander, gleicher Zeitraum (30 Tage).
+#    Zwei Diagramme statt einem: Die Statistik-Karte von Home Assistant hat nur
+#    eine Y-Achse, die Temperatur würde sonst auf der kWh-Achse landen.
+type: vertical-stack
 title: Verbrauch und Außentemperatur
-chart_type: line
-period: day
-days_to_show: 30
-stat_types:
-  - change
-  - mean
-entities:
-  - entity: sensor.klimaanlagen_gesamt_energie_heute
-    name: Verbrauch
-  # Hier deinen Außensensor eintragen (den X-Sense, den du auch in den
-  # Einstellungen von Klima-Verbrauch ausgewählt hast).
-  - entity: sensor.DEIN_AUSSENSENSOR
-    name: Außentemperatur
+cards:
+  - type: statistics-graph
+    chart_type: bar
+    period: day
+    days_to_show: 30
+    stat_types:
+      - change
+    entities:
+      - entity: sensor.klimaanlagen_gesamt_energie_heute
+        name: Verbrauch
+  - type: statistics-graph
+    chart_type: line
+    period: day
+    days_to_show: 30
+    stat_types:
+      - mean
+      - min
+      - max
+    entities:
+      # Hier deinen Außensensor eintragen (den X-Sense, den du auch in den
+      # Einstellungen von Klima-Verbrauch ausgewählt hast).
+      - entity: sensor.DEIN_AUSSENSENSOR
+        name: Außentemperatur
