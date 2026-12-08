@@ -7,10 +7,10 @@ content: |
   {%- set namen = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'] -%}
   {%- set prod = e('produktion_diesen_monat') -%}
   {%- set monate = state_attr(prod, 'monate') or [] %}
-  | Monat | Produktion | Eigenverbr. | Einspeisung | Netzbezug | Autarkie |
-  |:--|--:|--:|--:|--:|--:|
+  | Monat | Produktion | Eigenverbr. | Einspeisung | Netzbezug | Autarkie | EV-Quote |
+  |:--|--:|--:|--:|--:|--:|--:|
   {% for m in monate -%}
-  | {{ namen[(m.monat[5:7] | int) - 1] }} {{ m.monat[2:4] }} | {{ zahl(m.produktion) }} kWh | {{ zahl(m.eigenverbrauch) }} kWh | {{ zahl(m.einspeisung) }} kWh | {{ zahl(m.netzbezug) }} kWh | {{ zahl(m.autarkie, 0, '%') }} |
+  | {{ namen[(m.monat[5:7] | int) - 1] }} {{ m.monat[2:4] }} | {{ zahl(m.produktion) }} kWh | {{ zahl(m.eigenverbrauch) }} kWh | {{ zahl(m.einspeisung) }} kWh | {{ zahl(m.netzbezug) }} kWh | {{ zahl(m.autarkie, 0, '%') }} | {{ zahl(m.eigenverbrauchsquote, 0, '%') }} |
   {% endfor %}
   {%- set jahr = e('produktion_dieses_jahr') %}
   {%- if jahr %}
@@ -38,4 +38,4 @@ content: |
   {%- endif %}
   {%- endif %}
 
-  <small>Eigenverbrauch = Produktion − Einspeisung · Autarkie = Anteil des Hausverbrauchs ohne Netzbezug · SOH aus gemessenen Entladungen geschätzt</small>
+  <small>Eigenverbrauch = Produktion − Einspeisung · EV-Quote = Anteil der Produktion, der selbst genutzt wurde · Autarkie = Anteil des Hausverbrauchs ohne Netzbezug · SOH aus gemessenen Entladungen geschätzt</small>
