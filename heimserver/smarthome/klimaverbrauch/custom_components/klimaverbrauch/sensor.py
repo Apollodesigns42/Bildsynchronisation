@@ -226,6 +226,27 @@ def _solar(period: str) -> KlimaSensorDescription:
     )
 
 
+DEFROST = [
+    KlimaSensorDescription(
+        key="abtauvorgaenge_heute",
+        translation_key="defrost_count",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:snowflake-melt",
+        value=lambda t, sid: t.data["defrost"]["count"],
+        attrs=lambda t, sid: t.defrost_attrs(),
+    ),
+    KlimaSensorDescription(
+        key="abtaudauer_heute",
+        translation_key="defrost_minutes",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+        icon="mdi:timer-snowflake",
+        value=lambda t, sid: t.defrost_minutes(),
+    ),
+]
+
 COP_DAY = KlimaSensorDescription(
     key="cop_heute",
     translation_key="cop_day",
@@ -299,6 +320,8 @@ async def async_setup_entry(
         descriptions.insert(0, POWER)
     if tracker.price > 0:
         descriptions += [_cost(p) for p in PERIODS]
+    if tracker.has_defrost:
+        descriptions += DEFROST
     if tracker.has_solar:
         descriptions += [SOLAR_NOW] + [_solar(p) for p in PERIODS]
     if "gesamt" in tracker.compressor_systems():

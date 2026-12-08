@@ -16,7 +16,8 @@
           "grid_sign": "Vorzeichen der Netzleistung",
           "house_sensor": "Hausverbrauch (W)",
           "pv_sensor": "PV-Erzeugung (W)",
-          "feed_in": "Einspeisevergütung"
+          "feed_in": "Einspeisevergütung",
+          "defrost_sensor": "Abtau-Sensor"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
@@ -31,7 +32,8 @@
           "grid_sign": "Wie der Sensor Bezug und Einspeisung meldet. Ein Sensor, der nur den Bezug zeigt, gilt als „Bezug positiv“.",
           "house_sensor": "Gesamter Verbrauch im Haus. Alternativ die PV-Erzeugung angeben.",
           "pv_sensor": "Nur nötig, wenn es keinen Hausverbrauch-Sensor gibt.",
-          "feed_in": "Für die Ersparnis: Eigenstrom spart Strompreis minus Vergütung."
+          "feed_in": "Für die Ersparnis: Eigenstrom spart Strompreis minus Vergütung.",
+          "defrost_sensor": "Optional. Ohne Sensor wird das Abtauen am Betriebszustand der Klimageräte erkannt („defrosting“). Bei Mitsubishi WF-RAC: „Abtauen“ eines Innengeräts."
         },
         "description": "Die Klimaanlagen fügst du danach über „Klimaanlage hinzufügen“ hinzu."
       }
@@ -57,7 +59,8 @@
           "grid_sign": "Vorzeichen der Netzleistung",
           "house_sensor": "Hausverbrauch (W)",
           "pv_sensor": "PV-Erzeugung (W)",
-          "feed_in": "Einspeisevergütung"
+          "feed_in": "Einspeisevergütung",
+          "defrost_sensor": "Abtau-Sensor"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
@@ -72,7 +75,8 @@
           "grid_sign": "Wie der Sensor Bezug und Einspeisung meldet. Ein Sensor, der nur den Bezug zeigt, gilt als „Bezug positiv“.",
           "house_sensor": "Gesamter Verbrauch im Haus. Alternativ die PV-Erzeugung angeben.",
           "pv_sensor": "Nur nötig, wenn es keinen Hausverbrauch-Sensor gibt.",
-          "feed_in": "Für die Ersparnis: Eigenstrom spart Strompreis minus Vergütung."
+          "feed_in": "Für die Ersparnis: Eigenstrom spart Strompreis minus Vergütung.",
+          "defrost_sensor": "Optional. Ohne Sensor wird das Abtauen am Betriebszustand der Klimageräte erkannt („defrosting“). Bei Mitsubishi WF-RAC: „Abtauen“ eines Innengeräts."
         }
       }
     }
@@ -197,6 +201,12 @@
       },
       "solar_year": {
         "name": "Eigenstrom dieses Jahr"
+      },
+      "defrost_count": {
+        "name": "Abtauvorgänge heute"
+      },
+      "defrost_minutes": {
+        "name": "Abtaudauer heute"
       }
     }
   },

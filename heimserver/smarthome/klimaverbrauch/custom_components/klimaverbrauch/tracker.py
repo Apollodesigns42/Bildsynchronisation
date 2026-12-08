@@ -21,6 +21,7 @@ from .const import (
     CONF_CLIMATE,
     CONF_COOL_BASE,
     CONF_CURRENT,
+    CONF_DEFROST,
     CONF_FEED_IN,
     CONF_GRID,
     CONF_GRID_SIGN,
@@ -102,6 +103,11 @@ def _empty_compressor() -> dict[str, Any]:
 GESAMT = "gesamt"
 
 
+def _empty_defrost() -> dict[str, Any]:
+    return {"seen": False, "active": False, "start": None, "seg_start": None, "count": 0,
+            "secs": 0.0, "last_start": None, "last_len": None, "y_count": None, "y_secs": None}
+
+
 def _empty_solar() -> dict[str, Any]:
     # Eigenstrom je Zeitraum und der zeitgewichtete Eigenanteil seit der letzten Buchung.
     return {"day": 0.0, "month": 0.0, "year": 0.0, "acc": 0.0, "secs": 0.0,
@@ -124,6 +130,7 @@ class Tracker:
         self.multisplit: bool = bool(opts.get(CONF_MULTISPLIT, False))
         self.indoor_temp: float = float(opts.get(CONF_INDOOR_TEMP, DEFAULT_INDOOR_TEMP))
         self.grid_entity: str | None = opts.get(CONF_GRID) or None
+        self.defrost_entity: str | None = opts.get(CONF_DEFROST) or None
         self.grid_export_positive: bool = opts.get(CONF_GRID_SIGN) == GRID_EXPORT_POSITIVE
         self.house_entity: str | None = opts.get(CONF_HOUSE) or None
         self.pv_entity: str | None = opts.get(CONF_PV) or None
@@ -163,6 +170,7 @@ class Tracker:
             "counter": float(stored.get("counter") or 0.0),
             "compressor": stored.get("compressor") or {},
             "solar": {**_empty_solar(), **(stored.get("solar") or {})},
+            "defrost": {**_empty_defrost(), **(stored.get("defrost") or {})},
             "history": stored.get("history") or [],
         }
         # Nur die aktuell konfigurierten Anlagen behalten.
@@ -179,6 +187,8 @@ class Tracker:
         for comp in self.data["compressor"].values():
             # Was während des Neustarts passierte, ist unbekannt.
             comp.update(seg_start=None, cycle_start=None, off_since=None)
+        # Ein über den Neustart laufendes Abtauen nicht als neues zählen.
+        self.data["defrost"].update(start=None, seg_start=None)
         self._rollover(now)
 
     @callback
@@ -197,6 +207,8 @@ class Tracker:
         watched = [u["current"] for u in self.units.values() if u["current"]]
         watched += [u["climate"] for u in self.units.values() if u["climate"]]
         watched += [u["room"] for u in self.units.values() if u["room"]]
+        if self.defrost_entity:
+            watched.append(self.defrost_entity)
         if watched:
             self._unsubs.append(
                 async_track_state_change_event(self.hass, watched, self._on_other)
@@ -206,6 +218,10 @@ class Tracker:
             if comp["running"]:
                 comp["seg_start"] = now.timestamp()
         self._update_compressors(now)
+        defrost = self.data["defrost"]
+        if defrost["active"]:
+            defrost["seg_start"] = now.timestamp()
+        self._update_defrost(now)
         if self.has_solar:
             solar = [e for e in (self.grid_entity, self.house_entity, self.pv_entity) if e]
             self._unsubs.append(
@@ -235,6 +251,7 @@ class Tracker:
         self._accumulate_outdoor(now)
         for comp in self.data["compressor"].values():
             self._accumulate_compressor(comp, now.timestamp())
+        self._accumulate_defrost(now.timestamp())
         await self._store.async_save(self.data)
 
     # ------------------------------------------------------------ Listener
@@ -261,9 +278,84 @@ class Tracker:
     def _on_other(self, event: Event[EventStateChangedData]) -> None:
         now = dt_util.now()
         self._rollover(now)
-        if self._update_compressors(now):
+        changed = self._update_compressors(now)
+        changed = self._update_defrost(now) or changed
+        if changed:
             self._save()
         self._notify()
+
+    # ---------------------------------------------------------------- Abtauen
+
+    @property
+    def has_defrost(self) -> bool:
+        return bool(self.defrost_entity) or any(u["climate"] for u in self.units.values())
+
+    def defrosting(self) -> bool | None:
+        """Taut das Außengerät gerade ab? Aus Abtau-Sensor oder hvac_action der Klimageräte."""
+        known = False
+        if self.defrost_entity:
+            state = self.hass.states.get(self.defrost_entity)
+            if state is not None and state.state in ("on", "off"):
+                known = True
+                if state.state == "on":
+                    return True
+        for unit in self.units.values():
+            state = self.hass.states.get(unit["climate"]) if unit["climate"] else None
+            if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                continue
+            known = True
+            if state.attributes.get("hvac_action") == "defrosting":
+                return True
+        return False if known else None
+
+    @callback
+    def _update_defrost(self, now: datetime) -> bool:
+        if not self.has_defrost:
+            return False
+        active = self.defrosting()
+        if active is None:
+            return False
+        d = self.data["defrost"]
+        ts = now.timestamp()
+        if not d["seen"]:
+            d.update(seen=True, active=active, seg_start=ts if active else None)
+            return True
+        if active and not d["active"]:
+            d.update(active=True, start=ts, seg_start=ts, last_start=ts)
+            d["count"] += 1
+            return True
+        if not active and d["active"]:
+            self._accumulate_defrost(ts)
+            if d["start"] is not None:
+                d["last_len"] = ts - d["start"]
+            d.update(active=False, start=None, seg_start=None)
+            return True
+        return False
+
+    def _accumulate_defrost(self, ts: float) -> None:
+        d = self.data["defrost"]
+        if d["active"] and d["seg_start"] is not None and ts > d["seg_start"]:
+            d["secs"] += ts - d["seg_start"]
+            d["seg_start"] = ts
+
+    def defrost_minutes(self) -> float:
+        d = self.data["defrost"]
+        secs = d["secs"]
+        if d["active"] and d["seg_start"] is not None:
+            secs += max(0.0, dt_util.now().timestamp() - d["seg_start"])
+        return round(secs / 60, 1)
+
+    def defrost_attrs(self) -> dict[str, Any]:
+        d = self.data["defrost"]
+        last = dt_util.as_local(dt_util.utc_from_timestamp(d["last_start"])) if d["last_start"] else None
+        return {
+            "taut_gerade_ab": d["active"],
+            "letztes_abtauen": last.isoformat() if last else None,
+            "letzte_dauer_min": round(d["last_len"] / 60, 1) if d["last_len"] else None,
+            "dauer_heute_min": self.defrost_minutes(),
+            "gestern_anzahl": d["y_count"],
+            "gestern_dauer_min": round(d["y_secs"] / 60, 1) if d["y_secs"] is not None else None,
+        }
 
     # ------------------------------------------------------------- Verdichter
 
@@ -712,6 +804,7 @@ class Tracker:
         self._accumulate_outdoor(midnight)
         for comp in self.data["compressor"].values():
             self._accumulate_compressor(comp, midnight.timestamp())
+        self._accumulate_defrost(midnight.timestamp())
         self._finish_day()
         self.data["day"] = today
         heat = self.data["heat"]
@@ -736,6 +829,7 @@ class Tracker:
         out.update(int=0.0, secs=0.0, hdd=0.0, cdd=0.0)
         for comp in self.data["compressor"].values():
             comp.update(starts=0, runtime=0.0, short=0)
+        self.data["defrost"].update(count=0, secs=0.0)
 
     @callback
     def _finish_day(self) -> None:
@@ -761,6 +855,12 @@ class Tracker:
             entry["starts"] = sum(c["starts"] for c in comps)
             entry["kurztakte"] = sum(c["short"] for c in comps)
             entry["laufzeit_h"] = round(sum(c["runtime"] for c in comps) / 3600, 2)
+        if self.has_defrost:
+            d = self.data["defrost"]
+            d["y_count"] = d["count"]
+            d["y_secs"] = d["secs"]
+            entry["abtauen"] = d["count"]
+            entry["abtauen_min"] = round(d["secs"] / 60, 1)
         if self.has_solar:
             entry["eigen_kwh"] = round(self.data["solar"]["day"], 3)
         out = self.data["outdoor"]

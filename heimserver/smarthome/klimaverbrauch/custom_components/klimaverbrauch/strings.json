@@ -16,7 +16,8 @@
           "grid_sign": "Grid power sign",
           "house_sensor": "House consumption (W)",
           "pv_sensor": "PV production (W)",
-          "feed_in": "Feed-in tariff"
+          "feed_in": "Feed-in tariff",
+          "defrost_sensor": "Defrost sensor"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -31,7 +32,8 @@
           "grid_sign": "How the sensor reports import and export. An import-only sensor counts as \"import positive\".",
           "house_sensor": "Total house consumption. Alternatively provide PV production.",
           "pv_sensor": "Only needed without a house consumption sensor.",
-          "feed_in": "For savings: own power saves price minus feed-in tariff."
+          "feed_in": "For savings: own power saves price minus feed-in tariff.",
+          "defrost_sensor": "Optional. Without it, defrosting is detected from the climate entities (hvac_action \"defrosting\")."
         },
         "description": "Add your air conditioners afterwards via \"Add air conditioner\"."
       }
@@ -57,7 +59,8 @@
           "grid_sign": "Grid power sign",
           "house_sensor": "House consumption (W)",
           "pv_sensor": "PV production (W)",
-          "feed_in": "Feed-in tariff"
+          "feed_in": "Feed-in tariff",
+          "defrost_sensor": "Defrost sensor"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -72,7 +75,8 @@
           "grid_sign": "How the sensor reports import and export. An import-only sensor counts as \"import positive\".",
           "house_sensor": "Total house consumption. Alternatively provide PV production.",
           "pv_sensor": "Only needed without a house consumption sensor.",
-          "feed_in": "For savings: own power saves price minus feed-in tariff."
+          "feed_in": "For savings: own power saves price minus feed-in tariff.",
+          "defrost_sensor": "Optional. Without it, defrosting is detected from the climate entities (hvac_action \"defrosting\")."
         }
       }
     }
@@ -197,6 +201,12 @@
       },
       "solar_year": {
         "name": "Own power this year"
+      },
+      "defrost_count": {
+        "name": "Defrost cycles today"
+      },
+      "defrost_minutes": {
+        "name": "Defrost time today"
       }
     }
   },

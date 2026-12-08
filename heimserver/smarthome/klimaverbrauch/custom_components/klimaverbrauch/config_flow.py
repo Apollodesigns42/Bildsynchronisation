@@ -33,6 +33,7 @@ from .const import (
     CONF_CLIMATE,
     CONF_COOL_BASE,
     CONF_CURRENT,
+    CONF_DEFROST,
     CONF_FEED_IN,
     CONF_GRID,
     CONF_GRID_SIGN,
@@ -102,6 +103,9 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_POWER_FACTOR, default=values.get(CONF_POWER_FACTOR, DEFAULT_POWER_FACTOR)
             ): _number(0.5, 1, 0.01),
+            _optional_entity(CONF_DEFROST, values): EntitySelector(
+                EntitySelectorConfig(domain="binary_sensor")
+            ),
             _optional_entity(CONF_GRID, values): power,
             vol.Required(
                 CONF_GRID_SIGN, default=values.get(CONF_GRID_SIGN, GRID_IMPORT_POSITIVE)

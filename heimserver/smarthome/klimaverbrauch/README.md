@@ -6,6 +6,7 @@ Eine eigene Home-Assistant-Integration, die den Stromverbrauch der Klimaanlagen 
 - im **Verhältnis zur Außentemperatur**: Tagesmittel, Heizgradtage und *Verbrauch je Gradtag*
 - einen **geschätzten COP** und die daraus geschätzte abgegebene Wärme
 - das **Taktverhalten** des Verdichters: Starts, Laufzeit, Laufzeit je Start und Kurztakte
+- die **Abtauvorgänge** des Außengeräts
 - wie viel davon aus **eigenem Strom** (PV, Speicher) kommt
 - korrekt auch bei **Multisplit-Anlagen**, also mehreren Innengeräten an einem Außengerät
 
@@ -80,6 +81,20 @@ Bei Multisplit gibt es nur einen Verdichter, die Werte stehen deshalb beim Gerä
   - die Solltemperatur nicht ständig ändern
   - keine Absenkung mit kurzen Ein-Aus-Zeiten
   - den Lüfter auf Auto statt auf hoher Stufe
+
+## Abtauen
+
+Beim Heizen vereist der Wärmetauscher des Außengeräts, vor allem bei 0 bis 7 °C und feuchter Luft. Die Anlage taut ihn dann einige Minuten ab und heizt in dieser Zeit nicht. Klima-Verbrauch zählt:
+- **Abtauvorgänge heute**, mit den Attributen `letztes_abtauen`, `letzte_dauer_min`, `taut_gerade_ab` und den Werten von gestern
+- **Abtaudauer heute** in Minuten
+
+Erkannt wird das Abtauen am Betriebszustand der Klimageräte (`hvac_action: defrosting`). Dafür ist kein zusätzlicher Sensor nötig.
+
+Zeigt sich an kalten, feuchten Tagen trotzdem nie ein Abtauvorgang, meldet die Anlage den Zustand nicht von selbst. Dann bei **einem** Innengerät den Mitsubishi-Sensor **„Abtauen“** aktivieren und unter *Konfigurieren* als **Abtau-Sensor** eintragen. Er ist ein Betriebsdaten-Sensor und belastet das WLAN-Modul wie der Betriebsstrom.
+
+Bei Multisplit gibt es ein Außengerät. Melden beide Innengeräte gleichzeitig „Abtauen“, zählt das einmal.
+
+**Einordnung:** 1 bis 2 Abtauvorgänge pro Stunde bei nasskaltem Wetter um 0 bis 5 °C sind normal und dauern meist 3 bis 10 Minuten. Bei trockener Kälte unter −5 °C oder über 7 °C sollte es selten sein. Häufiges Abtauen bei mildem Wetter kann auf einen verschmutzten Außenwärmetauscher hindeuten.
 
 ## Eigenstrom (PV)
 
@@ -167,6 +182,8 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 - **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Auf 1.5:** Keine Einstellung nötig. Die Abtau-Sensoren erscheinen von selbst, und die neue `karte-uebersicht.yaml` zeigt sie an.
 
 **Auf 1.4:** Unter *Konfigurieren* die Enpal-Sensoren für Netzleistung und Hausverbrauch bzw. PV-Erzeugung eintragen und die neue `karte-uebersicht.yaml` übernehmen. Gezählt wird ab dann.
 
