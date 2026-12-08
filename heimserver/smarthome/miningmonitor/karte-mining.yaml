@@ -1,0 +1,56 @@
+type: markdown
+title: Mining
+content: |
+  {%- set ents = integration_entities('miningmonitor') -%}
+  {%- macro si(v) -%}
+  {%- if v is number -%}
+  {%- set units = [(1e18, 'E'), (1e15, 'P'), (1e12, 'T'), (1e9, 'G'), (1e6, 'M'), (1e3, 'k')] -%}
+  {%- set ns = namespace(out=v | round(0) | int | string) -%}
+  {%- for f, u in units if v >= f and ns.out == (v | round(0) | int | string) -%}{%- set ns.out = (v / f) | round(2) ~ ' ' ~ u -%}{%- endfor -%}
+  {{ ns.out }}
+  {%- else -%}–{%- endif -%}
+  {%- endmacro -%}
+  {%- macro n(id, nk=1, einheit='') -%}{%- if id and states(id) | is_number -%}{{ states(id) | float | round(nk) }}{{ ' ' ~ einheit if einheit }}{%- else -%}–{%- endif -%}{%- endmacro -%}
+  {%- macro dev(d, endung) -%}{{ device_entities(d) | select('search', '_' ~ endung ~ '$') | first | default('') }}{%- endmacro -%}
+  {%- set geraete = ents | map('device_id') | reject('none') | unique | list -%}
+  {%- set gesamt = geraete | select('is_device_attr', 'model', 'Summe') | first | default('') -%}
+  {%- set miner = geraete | reject('is_device_attr', 'model', 'Summe') | list %}
+  ⛏️ **Gesamt:** {{ n(dev(gesamt, 'hashrate'), 2, 'TH/s') }} · {{ n(dev(gesamt, 'leistung'), 0, 'W') }} · {{ n(dev(gesamt, 'effizienz'), 1, 'J/TH') }}
+
+  ⚡ **Strom:** heute {{ n(dev(gesamt, 'energie_heute'), 2, 'kWh') }} ({{ n(dev(gesamt, 'kosten_heute'), 2, '€') }}) · Monat {{ n(dev(gesamt, 'energie_diesen_monat'), 1, 'kWh') }} ({{ n(dev(gesamt, 'kosten_diesen_monat'), 2, '€') }})
+
+  | Miner | Status | Hashrate | Leistung | J/TH | ASIC / VR | Beste Diff |
+  |:--|:--|--:|--:|--:|--:|--:|
+  {% for d in miner -%}
+  {%- set online = is_state(dev(d, 'online'), 'on') -%}
+  {%- set problem = is_state(dev(d, 'problem'), 'on') -%}
+  | [{{ device_attr(d, 'name') }}]({{ device_attr(d, 'configuration_url') }}) | {{ '🔴 offline' if not online else ('⚠️' if problem else '✅') }} | {{ n(dev(d, 'hashrate'), 2, 'TH/s') }} | {{ n(dev(d, 'leistung'), 1, 'W') }} | {{ n(dev(d, 'effizienz'), 1) }} | {{ n(dev(d, 'asic_temperatur'), 0) }} / {{ n(dev(d, 'spannungswandler_temperatur'), 0) }} °C | {{ si(states(dev(d, 'beste_difficulty_gesamt')) | float(none)) }} |
+  {% endfor %}
+  {%- set jahr = dev(gesamt, 'blockchance_pro_jahr') %}
+  {%- set tag = dev(gesamt, 'blockchance_pro_tag') %}
+  {%- if jahr and states(jahr) | is_number %}
+
+  🎲 **Blockchance:** pro Tag 1 zu {{ '{:,}'.format(state_attr(tag, 'eins_zu') | int).replace(',', '.') }} · pro Jahr {{ states(jahr) }} % (1 zu {{ '{:,}'.format(state_attr(jahr, 'eins_zu') | int).replace(',', '.') }}) · im Schnitt alle {{ '{:,}'.format(states(dev(gesamt, 'erwartete_zeit_bis_zum_block')) | float | round(0) | int).replace(',', '.') }} Jahre ein Block
+  {%- endif %}
+
+  🏆 **Bester Treffer:** {{ si(states(dev(gesamt, 'beste_difficulty_aller_zeiten')) | float(none)) }} = {{ n(dev(gesamt, 'bester_treffer_in_der_netzwerk_difficulty'), 4, '%') }} der Netzwerk-Difficulty ({{ si(states(dev(gesamt, 'netzwerk_difficulty')) | float(none)) }}) · Block {{ states(dev(gesamt, 'blockhohe')) }}
+  {%- set pool = dev(gesamt, 'worker_beim_pool') %}
+  {%- if pool %}
+
+  🏊 **Pool:** {{ states(pool) if states(pool) | is_number else 'nicht erreichbar' }}{{ ' Worker · ' ~ n(dev(gesamt, 'hashrate_laut_pool'), 2, 'TH/s') ~ ' laut Pool' if states(pool) | is_number }}
+  {%- endif %}
+  {%- set bloecke = state_attr(dev(gesamt, 'beste_difficulty_aller_zeiten'), 'gefundene_bloecke') or [] %}
+  {%- if bloecke %}
+
+  🎉 **BLOCK GEFUNDEN:** {% for b in bloecke %}{{ b.miner }} am {{ as_datetime(b.zeit).strftime('%d.%m.%Y %H:%M') }}{{ ', ' if not loop.last }}{% endfor %}
+  {%- endif %}
+  {%- set gruende = state_attr(device_entities(gesamt) | select('search', '^binary_sensor\\.') | first | default(''), 'gruende') or [] %}
+
+  {% if gruende -%}
+  ⚠️ **Hinweise:**
+  {% for g in gruende %}
+  - {{ g }}
+  {%- endfor %}
+  {%- else -%}
+  ✅ **Alles in Ordnung**
+  {%- endif %}

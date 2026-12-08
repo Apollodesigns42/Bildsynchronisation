@@ -1,0 +1,178 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mining-Monitor",
+        "data": {
+          "pool_api": "Pool-API",
+          "btc_address": "Bitcoin-Adresse (wie beim Pool)",
+          "price": "Strompreis"
+        },
+        "data_description": {
+          "pool_api": "Basisadresse der public-pool-API, z. B. https://pool.solomining.de/api",
+          "btc_address": "Die Adresse, die auch im Miner als Stratum-Benutzer steht (ohne .Workername).",
+          "price": "Für die Stromkosten."
+        },
+        "description": "Danach die Miner über „Miner hinzufügen“ eintragen."
+      }
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mining-Monitor",
+        "data": {
+          "pool_api": "Pool-API",
+          "btc_address": "Bitcoin-Adresse (wie beim Pool)",
+          "price": "Strompreis"
+        },
+        "data_description": {
+          "pool_api": "Basisadresse der public-pool-API, z. B. https://pool.solomining.de/api",
+          "btc_address": "Die Adresse, die auch im Miner als Stratum-Benutzer steht (ohne .Workername).",
+          "price": "Für die Stromkosten."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "miner": {
+      "entry_type": "Miner",
+      "initiate_flow": {
+        "user": "Miner hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Miner hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse"
+          },
+          "data_description": {
+            "host": "z. B. 192.168.178.200 – der Miner braucht eine feste IP."
+          }
+        },
+        "reconfigure": {
+          "title": "Miner ändern",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse"
+          },
+          "data_description": {
+            "host": "z. B. 192.168.178.200 – der Miner braucht eine feste IP."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "hashrate": {
+        "name": "Hashrate"
+      },
+      "power": {
+        "name": "Leistung"
+      },
+      "efficiency": {
+        "name": "Effizienz"
+      },
+      "asic_temp": {
+        "name": "ASIC-Temperatur"
+      },
+      "vr_temp": {
+        "name": "Spannungswandler-Temperatur"
+      },
+      "fan": {
+        "name": "Lüfter"
+      },
+      "best_session": {
+        "name": "Beste Difficulty (seit Neustart)"
+      },
+      "best_total": {
+        "name": "Beste Difficulty (gesamt)"
+      },
+      "shares": {
+        "name": "Akzeptierte Shares"
+      },
+      "rejected": {
+        "name": "Abgelehnte Shares"
+      },
+      "uptime": {
+        "name": "Laufzeit"
+      },
+      "energy_day": {
+        "name": "Energie heute"
+      },
+      "energy_month": {
+        "name": "Energie diesen Monat"
+      },
+      "total_hashrate": {
+        "name": "Hashrate"
+      },
+      "total_power": {
+        "name": "Leistung"
+      },
+      "total_efficiency": {
+        "name": "Effizienz"
+      },
+      "total_energy_day": {
+        "name": "Energie heute"
+      },
+      "total_energy_month": {
+        "name": "Energie diesen Monat"
+      },
+      "cost_day": {
+        "name": "Kosten heute"
+      },
+      "cost_month": {
+        "name": "Kosten diesen Monat"
+      },
+      "network_difficulty": {
+        "name": "Netzwerk-Difficulty"
+      },
+      "block_height": {
+        "name": "Blockhöhe"
+      },
+      "expected_years": {
+        "name": "Erwartete Zeit bis zum Block"
+      },
+      "chance_day": {
+        "name": "Blockchance pro Tag"
+      },
+      "chance_month": {
+        "name": "Blockchance pro Monat"
+      },
+      "chance_year": {
+        "name": "Blockchance pro Jahr"
+      },
+      "best_ever": {
+        "name": "Beste Difficulty aller Zeiten"
+      },
+      "best_ever_share": {
+        "name": "Bester Treffer in % der Netzwerk-Difficulty"
+      },
+      "pool_workers": {
+        "name": "Worker beim Pool"
+      },
+      "pool_hashrate": {
+        "name": "Hashrate laut Pool"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "problem": {
+        "name": "Problem"
+      },
+      "total_problem": {
+        "name": "Problem"
+      }
+    }
+  }
+}

@@ -1,0 +1,48 @@
+# Push-Nachricht, wenn bei den Minern etwas nicht stimmt (länger als 10 Minuten),
+# und sofort, wenn ein Block gefunden wurde.
+# Einfügen: Einstellungen → Automatisierungen → Neu → ⋮ → In YAML bearbeiten.
+# notify.mobile_app_note_12_pro ggf. durch dein Handy ersetzen.
+alias: "Mining: Hinweise"
+mode: queued
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.mining_gesamt_problem
+    to: "on"
+    for: "00:10:00"
+    id: problem
+  - trigger: state
+    entity_id: binary_sensor.mining_gesamt_problem
+    attribute: gruende
+    for: "00:10:00"
+    id: problem
+  - trigger: template
+    value_template: >
+      {{ (state_attr('sensor.mining_gesamt_beste_difficulty_aller_zeiten', 'gefundene_bloecke') or []) | count > 0 }}
+    id: block
+conditions:
+  - condition: or
+    conditions:
+      - condition: trigger
+        id: block
+      - condition: state
+        entity_id: binary_sensor.mining_gesamt_problem
+        state: "on"
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: block
+        sequence:
+          - action: notify.mobile_app_note_12_pro
+            data:
+              title: "🎉 BLOCK GEFUNDEN!"
+              message: "Einer deiner Miner hat einen Block gefunden. Sofort im Pool nachsehen!"
+              data:
+                ttl: 0
+                priority: high
+    default:
+      - action: notify.mobile_app_note_12_pro
+        data:
+          title: "⛏️ Mining: Hinweis"
+          message: >
+            {{ state_attr('binary_sensor.mining_gesamt_problem', 'gruende') | join('\n') }}

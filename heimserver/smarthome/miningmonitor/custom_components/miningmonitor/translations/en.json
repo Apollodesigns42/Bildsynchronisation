@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Mining-Monitor",
+        "data": {
+          "pool_api": "Pool API",
+          "btc_address": "Bitcoin address",
+          "price": "Electricity price"
+        },
+        "data_description": {},
+        "description": "Then add your miners."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Mining-Monitor",
+        "data": {
+          "pool_api": "Pool API",
+          "btc_address": "Bitcoin address",
+          "price": "Electricity price"
+        },
+        "data_description": {}
+      }
+    }
+  },
+  "config_subentries": {
+    "miner": {
+      "entry_type": "Miner",
+      "initiate_flow": {
+        "user": "Add miner"
+      },
+      "step": {
+        "user": {
+          "title": "Add miner",
+          "data": {
+            "name": "Name",
+            "host": "IP address"
+          },
+          "data_description": {}
+        },
+        "reconfigure": {
+          "title": "Change miner",
+          "data": {
+            "name": "Name",
+            "host": "IP address"
+          },
+          "data_description": {}
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "hashrate": {
+        "name": "Hashrate"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "efficiency": {
+        "name": "Efficiency"
+      },
+      "asic_temp": {
+        "name": "ASIC temperature"
+      },
+      "vr_temp": {
+        "name": "VR temperature"
+      },
+      "fan": {
+        "name": "Fan"
+      },
+      "best_session": {
+        "name": "Best difficulty (session)"
+      },
+      "best_total": {
+        "name": "Best difficulty (all time)"
+      },
+      "shares": {
+        "name": "Accepted shares"
+      },
+      "rejected": {
+        "name": "Rejected shares"
+      },
+      "uptime": {
+        "name": "Uptime"
+      },
+      "energy_day": {
+        "name": "Energy today"
+      },
+      "energy_month": {
+        "name": "Energy this month"
+      },
+      "total_hashrate": {
+        "name": "Hashrate"
+      },
+      "total_power": {
+        "name": "Power"
+      },
+      "total_efficiency": {
+        "name": "Efficiency"
+      },
+      "total_energy_day": {
+        "name": "Energy today"
+      },
+      "total_energy_month": {
+        "name": "Energy this month"
+      },
+      "cost_day": {
+        "name": "Cost today"
+      },
+      "cost_month": {
+        "name": "Cost this month"
+      },
+      "network_difficulty": {
+        "name": "Network difficulty"
+      },
+      "block_height": {
+        "name": "Block height"
+      },
+      "expected_years": {
+        "name": "Expected time to block"
+      },
+      "chance_day": {
+        "name": "Block chance per day"
+      },
+      "chance_month": {
+        "name": "Block chance per month"
+      },
+      "chance_year": {
+        "name": "Block chance per year"
+      },
+      "best_ever": {
+        "name": "Best difficulty ever"
+      },
+      "best_ever_share": {
+        "name": "Best hit in % of network difficulty"
+      },
+      "pool_workers": {
+        "name": "Pool workers"
+      },
+      "pool_hashrate": {
+        "name": "Pool hashrate"
+      }
+    },
+    "binary_sensor": {
+      "online": {
+        "name": "Online"
+      },
+      "problem": {
+        "name": "Problem"
+      },
+      "total_problem": {
+        "name": "Problem"
+      }
+    }
+  }
+}
