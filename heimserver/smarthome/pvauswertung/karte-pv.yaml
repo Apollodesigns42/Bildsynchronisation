@@ -25,7 +25,7 @@ content: |
   🔋 **Speicher:**
   {%- if soh and states(soh) | is_number %} SOH {{ states(soh) | float | round(0) }} % ({{ states(e('speicher_nutzbare_kapazitat_schatzung')) | float | round(1) }} von {{ state_attr(soh, 'nennkapazitaet_kwh') }} kWh, {{ state_attr(soh, 'anzahl_messungen') }} {{ 'Messung' if state_attr(soh, 'anzahl_messungen') == 1 else 'Messungen' }}) ·
   {%- elif soh %} SOH noch nicht gemessen (braucht eine Entladung um mindestens {{ state_attr(soh, 'mindest_entladung_prozentpunkte') }} Prozentpunkte) ·
-  {%- endif %} {{ states(zyklen) | float(0) | round(0) | int }} Vollzyklen
+  {%- endif %} {{ (states(zyklen) | float | round(0) | int ~ ' Vollzyklen') if zyklen and states(zyklen) | is_number else 'Vollzyklen: Zähler gerade nicht verfügbar' }}
   {%- set wg = e('speicher_wirkungsgrad_12_monate') %}{{ ' · Wirkungsgrad ' ~ (states(wg) | float | round(0) | int) ~ ' %' if wg and states(wg) | is_number }}
   {%- endif %}
   {%- set st = e('string_abweichung_7_tage') %}
