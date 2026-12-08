@@ -12,6 +12,13 @@ CONF_VOLTAGE = "voltage"
 CONF_POWER_FACTOR = "power_factor"
 CONF_MULTISPLIT = "multisplit"
 CONF_INDOOR_TEMP = "indoor_temp"
+CONF_GRID = "grid_sensor"
+CONF_GRID_SIGN = "grid_sign"
+CONF_HOUSE = "house_sensor"
+CONF_PV = "pv_sensor"
+CONF_FEED_IN = "feed_in"
+GRID_IMPORT_POSITIVE = "import_positive"
+GRID_EXPORT_POSITIVE = "export_positive"
 
 # Pro Klimaanlage (subentry.data)
 CONF_ENERGY = "energy_sensor"
@@ -25,6 +32,7 @@ DEFAULT_COOL_BASE = 22.0
 DEFAULT_VOLTAGE = 230.0
 DEFAULT_POWER_FACTOR = 0.95
 DEFAULT_INDOOR_TEMP = 21.0
+DEFAULT_FEED_IN = 0.08
 
 # Modell für den geschätzten COP: Gütegrad gegenüber Carnot und
 # Temperaturabstände von Verflüssiger/Verdampfer zur Luft.

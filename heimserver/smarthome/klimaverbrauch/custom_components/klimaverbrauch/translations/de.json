@@ -11,7 +11,12 @@
           "voltage": "Netzspannung",
           "power_factor": "Leistungsfaktor (cos φ)",
           "multisplit": "Multisplit (alle Innengeräte an einem Außengerät)",
-          "indoor_temp": "Raumtemperatur für die COP-Schätzung"
+          "indoor_temp": "Raumtemperatur für die COP-Schätzung",
+          "grid_sensor": "Netzleistung (W)",
+          "grid_sign": "Vorzeichen der Netzleistung",
+          "house_sensor": "Hausverbrauch (W)",
+          "pv_sensor": "PV-Erzeugung (W)",
+          "feed_in": "Einspeisevergütung"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
@@ -21,7 +26,12 @@
           "voltage": "Für die Leistung aus dem Betriebsstrom.",
           "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95.",
           "multisplit": "Einschalten, wenn mehrere Innengeräte an einem Außengerät hängen. Dann wird der Verbrauch nur einmal gezählt und auf die laufenden Geräte verteilt.",
-          "indoor_temp": "Typische Wunschtemperatur in den Räumen."
+          "indoor_temp": "Typische Wunschtemperatur in den Räumen.",
+          "grid_sensor": "Optional, für den Eigenstrom-Anteil: Leistung am Netzanschluss, z. B. von Enpal.",
+          "grid_sign": "Wie der Sensor Bezug und Einspeisung meldet. Ein Sensor, der nur den Bezug zeigt, gilt als „Bezug positiv“.",
+          "house_sensor": "Gesamter Verbrauch im Haus. Alternativ die PV-Erzeugung angeben.",
+          "pv_sensor": "Nur nötig, wenn es keinen Hausverbrauch-Sensor gibt.",
+          "feed_in": "Für die Ersparnis: Eigenstrom spart Strompreis minus Vergütung."
         },
         "description": "Die Klimaanlagen fügst du danach über „Klimaanlage hinzufügen“ hinzu."
       }
@@ -42,7 +52,12 @@
           "voltage": "Netzspannung",
           "power_factor": "Leistungsfaktor (cos φ)",
           "multisplit": "Multisplit (alle Innengeräte an einem Außengerät)",
-          "indoor_temp": "Raumtemperatur für die COP-Schätzung"
+          "indoor_temp": "Raumtemperatur für die COP-Schätzung",
+          "grid_sensor": "Netzleistung (W)",
+          "grid_sign": "Vorzeichen der Netzleistung",
+          "house_sensor": "Hausverbrauch (W)",
+          "pv_sensor": "PV-Erzeugung (W)",
+          "feed_in": "Einspeisevergütung"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Für Tagesmittel, Gradtage und Verbrauch je Gradtag.",
@@ -52,7 +67,12 @@
           "voltage": "Für die Leistung aus dem Betriebsstrom.",
           "power_factor": "Für die Leistung aus dem Betriebsstrom. Inverter-Geräte: etwa 0,95.",
           "multisplit": "Einschalten, wenn mehrere Innengeräte an einem Außengerät hängen. Dann wird der Verbrauch nur einmal gezählt und auf die laufenden Geräte verteilt.",
-          "indoor_temp": "Typische Wunschtemperatur in den Räumen."
+          "indoor_temp": "Typische Wunschtemperatur in den Räumen.",
+          "grid_sensor": "Optional, für den Eigenstrom-Anteil: Leistung am Netzanschluss, z. B. von Enpal.",
+          "grid_sign": "Wie der Sensor Bezug und Einspeisung meldet. Ein Sensor, der nur den Bezug zeigt, gilt als „Bezug positiv“.",
+          "house_sensor": "Gesamter Verbrauch im Haus. Alternativ die PV-Erzeugung angeben.",
+          "pv_sensor": "Nur nötig, wenn es keinen Hausverbrauch-Sensor gibt.",
+          "feed_in": "Für die Ersparnis: Eigenstrom spart Strompreis minus Vergütung."
         }
       }
     }
@@ -165,6 +185,26 @@
       },
       "compressor_short": {
         "name": "Kurztakte heute"
+      },
+      "solar_share": {
+        "name": "Eigenstromanteil jetzt"
+      },
+      "solar_day": {
+        "name": "Eigenstrom heute"
+      },
+      "solar_month": {
+        "name": "Eigenstrom diesen Monat"
+      },
+      "solar_year": {
+        "name": "Eigenstrom dieses Jahr"
+      }
+    }
+  },
+  "selector": {
+    "grid_sign": {
+      "options": {
+        "import_positive": "Bezug positiv, Einspeisung negativ",
+        "export_positive": "Einspeisung positiv, Bezug negativ"
       }
     }
   }

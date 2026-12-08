@@ -6,6 +6,7 @@ Eine eigene Home-Assistant-Integration, die den Stromverbrauch der Klimaanlagen 
 - im **Verhältnis zur Außentemperatur**: Tagesmittel, Heizgradtage und *Verbrauch je Gradtag*
 - einen **geschätzten COP** und die daraus geschätzte abgegebene Wärme
 - das **Taktverhalten** des Verdichters: Starts, Laufzeit, Laufzeit je Start und Kurztakte
+- wie viel davon aus **eigenem Strom** (PV, Speicher) kommt
 - korrekt auch bei **Multisplit-Anlagen**, also mehreren Innengeräten an einem Außengerät
 
 Die Integration liest nur vorhandene Sensoren und schaltet nichts.
@@ -80,6 +81,26 @@ Bei Multisplit gibt es nur einen Verdichter, die Werte stehen deshalb beim Gerä
   - keine Absenkung mit kurzen Ein-Aus-Zeiten
   - den Lüfter auf Auto statt auf hoher Stufe
 
+## Eigenstrom (PV)
+
+Mit einem Sensor für die **Netzleistung** und einem für den **Hausverbrauch** oder die **PV-Erzeugung**, z. B. von Enpal, zeigt Klima-Verbrauch, wie viel Strom der Klimaanlagen vom eigenen Dach oder aus dem Speicher kam:
+
+- **Eigenstromanteil jetzt:** Anteil des aktuellen Hausverbrauchs, der nicht aus dem Netz kommt
+- **Eigenstrom heute / diesen Monat / dieses Jahr** in kWh, mit dem Anteil in % und der Ersparnis
+
+Jeder 0,25-kWh-Schritt der Klimaanlage wird mit dem **zeitlich gemittelten Eigenanteil** seit dem letzten Schritt bewertet. Die Klimaanlage bekommt dabei denselben Anteil wie alle anderen Verbraucher im Haus.
+
+Die Ersparnis berechnet sich als Eigenstrom × (Strompreis − Einspeisevergütung), weil selbst verbrauchter Solarstrom sonst eingespeist worden wäre.
+
+**Einstellungen** (*Klima-Verbrauch → Konfigurieren*):
+- **Netzleistung (W):** die Leistung am Netzanschluss
+- **Vorzeichen:**
+  - *Bezug positiv*, wenn der Sensor beim Strombezug positive Werte zeigt. Das gilt auch für Sensoren, die nur den Bezug zeigen.
+  - *Einspeisung positiv*, wenn es umgekehrt ist.
+  - Prüfen: Scheint die Sonne kräftig, muss *Eigenstromanteil jetzt* auf 100 % stehen. Steht er auf 0 %, ist das Vorzeichen falsch.
+- **Hausverbrauch (W)** oder, falls es keinen gibt, **PV-Erzeugung (W)**
+- **Einspeisevergütung** in €/kWh
+
 ## Installation
 
 Auf dem NUC:
@@ -146,6 +167,8 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 - **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Auf 1.4:** Unter *Konfigurieren* die Enpal-Sensoren für Netzleistung und Hausverbrauch bzw. PV-Erzeugung eintragen und die neue `karte-uebersicht.yaml` übernehmen. Gezählt wird ab dann.
 
 **Auf 1.3:** Keine Einstellung nötig. Die Taktwerte erscheinen von selbst, sobald ein Betriebsstrom-Sensor eingetragen ist. Die neue `karte-uebersicht.yaml` übernehmen. 1.3 behebt außerdem einen Fehler, durch den zwischen 0 und 1 Uhr der Tageswechsel mehrfach ausgelöst werden konnte. Einträge mit doppeltem Datum im Verlauf stammen daher.
 

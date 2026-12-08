@@ -39,6 +39,15 @@ content: |
 
   💶 **Kosten:** heute {{ wert(gesamt, 'kosten_heute', '€') }} · Monat {{ wert(gesamt, 'kosten_diesen_monat', '€') }} · Jahr {{ wert(gesamt, 'kosten_dieses_jahr', '€') }}
   {%- endif %}
+  {%- set eigen = device_entities(gesamt) | select('search', '_eigenstrom_heute$') | first | default('') %}
+  {%- if eigen %}
+  {%- set em = device_entities(gesamt) | select('search', '_eigenstrom_diesen_monat$') | first | default('') %}
+  {%- set ej = device_entities(gesamt) | select('search', '_eigenstrom_dieses_jahr$') | first | default('') %}
+  {%- macro anteil(e) -%}{%- set p = state_attr(e, 'anteil_prozent') -%}{{ ' (' ~ p ~ ' %)' if p is number }}{%- endmacro %}
+
+  ☀️ **Eigenstrom:** jetzt {{ wert(gesamt, 'eigenstromanteil_jetzt', '%', 0) }} · heute {{ wert(gesamt, 'eigenstrom_heute', 'kWh') }}{{ anteil(eigen) }} · Monat {{ wert(gesamt, 'eigenstrom_diesen_monat', 'kWh', 1) }}{{ anteil(em) }} · Jahr {{ wert(gesamt, 'eigenstrom_dieses_jahr', 'kWh', 1) }}{{ anteil(ej) }}
+  {%- set gespart = state_attr(ej, 'ersparnis_eur') %}{{ ' · gespart dieses Jahr ' ~ gespart ~ ' €' if gespart is number }}
+  {%- endif %}
   {%- set takte = integration_entities('klimaverbrauch') | select('search', '_verdichterstarts_heute$') | list %}
   {%- for e in takte %}
   {%- set d = device_id(e) %}

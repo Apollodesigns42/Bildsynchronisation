@@ -11,7 +11,12 @@
           "voltage": "Mains voltage",
           "power_factor": "Power factor (cos φ)",
           "multisplit": "Multi-split (all indoor units on one outdoor unit)",
-          "indoor_temp": "Room temperature for COP estimate"
+          "indoor_temp": "Room temperature for COP estimate",
+          "grid_sensor": "Grid power (W)",
+          "grid_sign": "Grid power sign",
+          "house_sensor": "House consumption (W)",
+          "pv_sensor": "PV production (W)",
+          "feed_in": "Feed-in tariff"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -21,7 +26,12 @@
           "voltage": "Used to compute power from operating current.",
           "power_factor": "Used to compute power from operating current. Inverter units: about 0.95.",
           "multisplit": "Enable if several indoor units share one outdoor unit. Consumption is then counted once and split among running units.",
-          "indoor_temp": "Typical target room temperature."
+          "indoor_temp": "Typical target room temperature.",
+          "grid_sensor": "Optional, for the self-consumption share: power at the grid connection.",
+          "grid_sign": "How the sensor reports import and export. An import-only sensor counts as \"import positive\".",
+          "house_sensor": "Total house consumption. Alternatively provide PV production.",
+          "pv_sensor": "Only needed without a house consumption sensor.",
+          "feed_in": "For savings: own power saves price minus feed-in tariff."
         },
         "description": "Add your air conditioners afterwards via \"Add air conditioner\"."
       }
@@ -42,7 +52,12 @@
           "voltage": "Mains voltage",
           "power_factor": "Power factor (cos φ)",
           "multisplit": "Multi-split (all indoor units on one outdoor unit)",
-          "indoor_temp": "Room temperature for COP estimate"
+          "indoor_temp": "Room temperature for COP estimate",
+          "grid_sensor": "Grid power (W)",
+          "grid_sign": "Grid power sign",
+          "house_sensor": "House consumption (W)",
+          "pv_sensor": "PV production (W)",
+          "feed_in": "Feed-in tariff"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -52,7 +67,12 @@
           "voltage": "Used to compute power from operating current.",
           "power_factor": "Used to compute power from operating current. Inverter units: about 0.95.",
           "multisplit": "Enable if several indoor units share one outdoor unit. Consumption is then counted once and split among running units.",
-          "indoor_temp": "Typical target room temperature."
+          "indoor_temp": "Typical target room temperature.",
+          "grid_sensor": "Optional, for the self-consumption share: power at the grid connection.",
+          "grid_sign": "How the sensor reports import and export. An import-only sensor counts as \"import positive\".",
+          "house_sensor": "Total house consumption. Alternatively provide PV production.",
+          "pv_sensor": "Only needed without a house consumption sensor.",
+          "feed_in": "For savings: own power saves price minus feed-in tariff."
         }
       }
     }
@@ -165,6 +185,26 @@
       },
       "compressor_short": {
         "name": "Short cycles today"
+      },
+      "solar_share": {
+        "name": "Self-consumption share now"
+      },
+      "solar_day": {
+        "name": "Own power today"
+      },
+      "solar_month": {
+        "name": "Own power this month"
+      },
+      "solar_year": {
+        "name": "Own power this year"
+      }
+    }
+  },
+  "selector": {
+    "grid_sign": {
+      "options": {
+        "import_positive": "Import positive, export negative",
+        "export_positive": "Export positive, import negative"
       }
     }
   }

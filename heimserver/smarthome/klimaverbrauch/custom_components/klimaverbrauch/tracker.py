@@ -21,6 +21,11 @@ from .const import (
     CONF_CLIMATE,
     CONF_COOL_BASE,
     CONF_CURRENT,
+    CONF_FEED_IN,
+    CONF_GRID,
+    CONF_GRID_SIGN,
+    CONF_HOUSE,
+    CONF_PV,
     CONF_ENERGY,
     CONF_HEAT_BASE,
     CONF_INDOOR_TEMP,
@@ -39,6 +44,8 @@ from .const import (
     COP_MIN,
     COMPRESSOR_MIN_AMPS,
     DEFAULT_COOL_BASE,
+    DEFAULT_FEED_IN,
+    GRID_EXPORT_POSITIVE,
     DEFAULT_HEAT_BASE,
     DEFAULT_INDOOR_TEMP,
     DEFAULT_POWER_FACTOR,
@@ -95,6 +102,12 @@ def _empty_compressor() -> dict[str, Any]:
 GESAMT = "gesamt"
 
 
+def _empty_solar() -> dict[str, Any]:
+    # Eigenstrom je Zeitraum und der zeitgewichtete Eigenanteil seit der letzten Buchung.
+    return {"day": 0.0, "month": 0.0, "year": 0.0, "acc": 0.0, "secs": 0.0,
+            "last": None, "last_ts": None}
+
+
 class Tracker:
     """Ein Tracker pro Konfigurationseintrag."""
 
@@ -110,6 +123,11 @@ class Tracker:
         self.power_factor: float = float(opts.get(CONF_POWER_FACTOR, DEFAULT_POWER_FACTOR))
         self.multisplit: bool = bool(opts.get(CONF_MULTISPLIT, False))
         self.indoor_temp: float = float(opts.get(CONF_INDOOR_TEMP, DEFAULT_INDOOR_TEMP))
+        self.grid_entity: str | None = opts.get(CONF_GRID) or None
+        self.grid_export_positive: bool = opts.get(CONF_GRID_SIGN) == GRID_EXPORT_POSITIVE
+        self.house_entity: str | None = opts.get(CONF_HOUSE) or None
+        self.pv_entity: str | None = opts.get(CONF_PV) or None
+        self.feed_in: float = float(opts.get(CONF_FEED_IN, DEFAULT_FEED_IN) or 0)
 
         self.units: dict[str, dict[str, Any]] = {
             sid: {
@@ -144,6 +162,7 @@ class Tracker:
             "heat": {**_empty_heat(), **(stored.get("heat") or {})},
             "counter": float(stored.get("counter") or 0.0),
             "compressor": stored.get("compressor") or {},
+            "solar": {**_empty_solar(), **(stored.get("solar") or {})},
             "history": stored.get("history") or [],
         }
         # Nur die aktuell konfigurierten Anlagen behalten.
@@ -156,6 +175,7 @@ class Tracker:
         }
         # Nach einem Neustart keine Lücke hochrechnen.
         self.data["outdoor"]["last_ts"] = None
+        self.data["solar"]["last_ts"] = None
         for comp in self.data["compressor"].values():
             # Was während des Neustarts passierte, ist unbekannt.
             comp.update(seg_start=None, cycle_start=None, off_since=None)
@@ -186,6 +206,12 @@ class Tracker:
             if comp["running"]:
                 comp["seg_start"] = now.timestamp()
         self._update_compressors(now)
+        if self.has_solar:
+            solar = [e for e in (self.grid_entity, self.house_entity, self.pv_entity) if e]
+            self._unsubs.append(
+                async_track_state_change_event(self.hass, solar, self._on_solar)
+            )
+            self._take_solar(now)
         if self.outdoor_entity:
             self._unsubs.append(
                 async_track_state_change_event(
@@ -421,6 +447,18 @@ class Tracker:
             units[sid]["month"] += part
             units[sid]["year"] += part
         self.data["counter"] += delta
+        if self.has_solar:
+            # Der Zählerschritt umfasst den Verbrauch seit dem letzten Schritt:
+            # mit dem mittleren Eigenanteil dieser Zeit bewerten.
+            solar = self.data["solar"]
+            self._take_solar(dt_util.now())
+            share = solar["acc"] / solar["secs"] if solar["secs"] > 0 else self.solar_share()
+            own = delta * (share or 0.0)
+            solar["day"] += own
+            solar["month"] += own
+            solar["year"] += own
+            solar["acc"] = 0.0
+            solar["secs"] = 0.0
         heat = self.data["heat"]
         for sid, share in shares.items():
             cop = self.cop_unit(sid)
@@ -431,6 +469,71 @@ class Tracker:
             heat["day_el"] += part
             heat["month"] += part * cop
             heat["month_el"] += part
+
+    # ------------------------------------------------------------- Eigenstrom
+
+    @property
+    def has_solar(self) -> bool:
+        return bool(self.grid_entity and (self.house_entity or self.pv_entity))
+
+    def _watts(self, entity: str | None) -> float | None:
+        if not entity:
+            return None
+        state = self.hass.states.get(entity)
+        value = _float(state)
+        if value is None:
+            return None
+        unit = str(state.attributes.get("unit_of_measurement") or "W")
+        return value * {"kW": 1000.0, "MW": 1_000_000.0}.get(unit, 1.0)
+
+    def solar_share(self) -> float | None:
+        """Anteil des Hausverbrauchs, der gerade aus eigenem Strom (PV/Speicher) kommt."""
+        grid = self._watts(self.grid_entity)
+        if grid is None:
+            return None
+        if self.grid_export_positive:
+            grid = -grid
+        # grid > 0: Bezug aus dem Netz, grid < 0: Einspeisung
+        house = self._watts(self.house_entity)
+        if house is None:
+            pv = self._watts(self.pv_entity)
+            if pv is None:
+                return None
+            house = pv + grid
+        imported = max(0.0, grid)
+        if house <= 0:
+            return 0.0 if imported > 0 else 1.0
+        return min(1.0, max(0.0, 1.0 - imported / house))
+
+    @callback
+    def _on_solar(self, event: Event[EventStateChangedData]) -> None:
+        self._take_solar(dt_util.now())
+        self._notify()
+
+    @callback
+    def _take_solar(self, now: datetime) -> None:
+        solar = self.data["solar"]
+        ts = now.timestamp()
+        if solar["last"] is not None and solar["last_ts"] is not None:
+            secs = ts - solar["last_ts"]
+            if 0 < secs <= MAX_GAP.total_seconds():
+                solar["acc"] += solar["last"] * secs
+                solar["secs"] += secs
+        solar["last"] = self.solar_share()
+        solar["last_ts"] = ts
+
+    def solar_energy(self, period: str) -> float:
+        return round(self.data["solar"][period], 3)
+
+    def solar_attrs(self, period: str) -> dict[str, Any]:
+        own = self.data["solar"][period]
+        total = self.energy(None, period)
+        attrs: dict[str, Any] = {
+            "anteil_prozent": round(100 * own / total) if total > 0 else None,
+        }
+        if self.price > 0:
+            attrs["ersparnis_eur"] = round(own * max(0.0, self.price - self.feed_in), 2)
+        return attrs
 
     # -------------------------------------------------------------- Leistung
 
@@ -613,16 +716,20 @@ class Tracker:
         self.data["day"] = today
         heat = self.data["heat"]
         heat.update(day=0.0, day_el=0.0)
+        solar = self.data["solar"]
+        solar["day"] = 0.0
         for unit in self.data["units"].values():
             unit["day"] = 0.0
         month, year = now.strftime("%Y-%m"), now.strftime("%Y")
         if self.data["month"] != month:
             self.data["month"] = month
             heat.update(month=0.0, month_el=0.0)
+            solar["month"] = 0.0
             for unit in self.data["units"].values():
                 unit["month"] = 0.0
         if self.data["year"] != year:
             self.data["year"] = year
+            solar["year"] = 0.0
             for unit in self.data["units"].values():
                 unit["year"] = 0.0
         out = self.data["outdoor"]
@@ -654,6 +761,8 @@ class Tracker:
             entry["starts"] = sum(c["starts"] for c in comps)
             entry["kurztakte"] = sum(c["short"] for c in comps)
             entry["laufzeit_h"] = round(sum(c["runtime"] for c in comps) / 3600, 2)
+        if self.has_solar:
+            entry["eigen_kwh"] = round(self.data["solar"]["day"], 3)
         out = self.data["outdoor"]
         if out["secs"] > 0:
             entry["temp"] = round(out["int"] / out["secs"], 1)

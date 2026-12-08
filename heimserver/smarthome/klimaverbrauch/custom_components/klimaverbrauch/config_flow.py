@@ -23,6 +23,9 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
     TextSelector,
 )
 
@@ -30,6 +33,11 @@ from .const import (
     CONF_CLIMATE,
     CONF_COOL_BASE,
     CONF_CURRENT,
+    CONF_FEED_IN,
+    CONF_GRID,
+    CONF_GRID_SIGN,
+    CONF_HOUSE,
+    CONF_PV,
     CONF_ENERGY,
     CONF_HEAT_BASE,
     CONF_INDOOR_TEMP,
@@ -40,6 +48,9 @@ from .const import (
     CONF_ROOM_TEMP,
     CONF_VOLTAGE,
     DEFAULT_COOL_BASE,
+    DEFAULT_FEED_IN,
+    GRID_EXPORT_POSITIVE,
+    GRID_IMPORT_POSITIVE,
     DEFAULT_HEAT_BASE,
     DEFAULT_INDOOR_TEMP,
     DEFAULT_POWER_FACTOR,
@@ -57,8 +68,14 @@ def _number(minimum: float, maximum: float, step: float, unit: str | None = None
     return NumberSelector(config)
 
 
+def _optional_entity(key: str, values: dict[str, Any]) -> vol.Optional:
+    value = values.get(key)
+    return vol.Optional(key, description={"suggested_value": value} if value else None)
+
+
 def _settings_schema(values: dict[str, Any]) -> vol.Schema:
     outdoor = values.get(CONF_OUTDOOR)
+    power = EntitySelector(EntitySelectorConfig(domain="sensor", device_class="power"))
     return vol.Schema(
         {
             vol.Optional(
@@ -85,6 +102,21 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_POWER_FACTOR, default=values.get(CONF_POWER_FACTOR, DEFAULT_POWER_FACTOR)
             ): _number(0.5, 1, 0.01),
+            _optional_entity(CONF_GRID, values): power,
+            vol.Required(
+                CONF_GRID_SIGN, default=values.get(CONF_GRID_SIGN, GRID_IMPORT_POSITIVE)
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=[GRID_IMPORT_POSITIVE, GRID_EXPORT_POSITIVE],
+                    translation_key=CONF_GRID_SIGN,
+                    mode=SelectSelectorMode.DROPDOWN,
+                )
+            ),
+            _optional_entity(CONF_HOUSE, values): power,
+            _optional_entity(CONF_PV, values): power,
+            vol.Required(CONF_FEED_IN, default=values.get(CONF_FEED_IN, DEFAULT_FEED_IN)): _number(
+                0, 1, 0.001, "€/kWh"
+            ),
         }
     )
 

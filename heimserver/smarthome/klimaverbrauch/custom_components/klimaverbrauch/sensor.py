@@ -201,6 +201,31 @@ COMPRESSOR = [
     ),
 ]
 
+SOLAR_NOW = KlimaSensorDescription(
+    key="eigenstromanteil_jetzt",
+    translation_key="solar_share",
+    state_class=SensorStateClass.MEASUREMENT,
+    native_unit_of_measurement="%",
+    suggested_display_precision=0,
+    icon="mdi:solar-power-variant",
+    value=lambda t, sid: round(100 * s) if (s := t.solar_share()) is not None else None,
+)
+
+
+def _solar(period: str) -> KlimaSensorDescription:
+    return KlimaSensorDescription(
+        key=f"eigenstrom_{PERIOD_KEY[period]}",
+        translation_key=f"solar_{period}",
+        device_class=SensorDeviceClass.ENERGY,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        suggested_display_precision=2,
+        icon="mdi:solar-power",
+        value=lambda t, sid: t.solar_energy(period),
+        attrs=lambda t, sid: t.solar_attrs(period),
+    )
+
+
 COP_DAY = KlimaSensorDescription(
     key="cop_heute",
     translation_key="cop_day",
@@ -274,6 +299,8 @@ async def async_setup_entry(
         descriptions.insert(0, POWER)
     if tracker.price > 0:
         descriptions += [_cost(p) for p in PERIODS]
+    if tracker.has_solar:
+        descriptions += [SOLAR_NOW] + [_solar(p) for p in PERIODS]
     if "gesamt" in tracker.compressor_systems():
         descriptions += COMPRESSOR
     if tracker.outdoor_entity:

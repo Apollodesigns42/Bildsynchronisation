@@ -362,7 +362,7 @@ Dreame-Mähroboter) installiert man über den eingebauten **Marketplace** (*Eins
 USB-Funkstick am Mini-PC.
 
 Eigene Integration im Repo: [`heimserver/smarthome/klimaverbrauch/`](heimserver/smarthome/klimaverbrauch/README.md) –
-Stromverbrauch der Klimaanlagen (aktuell, Tag/Monat/Jahr, Kosten, Verbrauch je Gradtag, COP-Schätzung, Verdichtertakte, Multisplit).
+Stromverbrauch der Klimaanlagen (aktuell, Tag/Monat/Jahr, Kosten, Verbrauch je Gradtag, COP-Schätzung, Verdichtertakte, Eigenstrom, Multisplit).
 
 ### 11. Startseite (Homepage) einrichten (optional)
 
