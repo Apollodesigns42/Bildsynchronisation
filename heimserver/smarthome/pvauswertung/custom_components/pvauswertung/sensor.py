@@ -57,7 +57,8 @@ def _pct(field: str, period: str, icon: str) -> PvSensorDescription:
 
 BILANZ = [
     _kwh("p", "produktion", "monat",
-         attrs=lambda t: {**t.money(t.month_balance()), "monate": t.month_table()}),
+         attrs=lambda t: {**t.money(t.month_balance()), "monate": t.month_table(),
+                          "statistik_ausreisser_verworfen": t.data.get("dropped", 0)}),
     _kwh("own", "eigenverbrauch", "monat"),
     _kwh("e", "einspeisung", "monat", attrs=lambda t: t.money(t.month_balance())),
     _kwh("i", "netzbezug", "monat"),

@@ -36,6 +36,8 @@ from .const import (
     DEFAULT_KWP,
     DEFAULT_PRICE,
     DOMAIN,
+    BACKFILL_VERSION,
+    MAX_HOURLY_KWH,
     MAX_STEP_KWH,
     MONTHS_KEPT,
     SHORT,
@@ -124,20 +126,24 @@ class Tracker:
         self.data = {
             "months": stored.get("months") or {},
             "last": stored.get("last") or {},
-            "backfilled": bool(stored.get("backfilled")),
+            "backfilled": int(stored.get("backfilled") or 0),
+            "dropped": int(stored.get("dropped") or 0),
             "battery": stored.get("battery") or {"session": None, "estimates": []},
             "strings": stored.get("strings")
             or {"day": None, "e1": 0.0, "e2": 0.0, "w": {}, "ts": None, "days": []},
         }
         self.data["strings"]["ts"] = None
         self.data["battery"]["session"] = None
-        if not self.data["backfilled"]:
+        if self.data["backfilled"] < BACKFILL_VERSION:
+            # Erstmals oder mit verbesserter Übernahme neu aus der Statistik füllen.
+            self.data["months"] = {}
+            self.data["last"] = {}
             await self._backfill()
 
     async def _backfill(self) -> None:
         """Vergangene Monate aus den Langzeitstatistiken von Home Assistant füllen."""
         if not self.counters or "recorder" not in self.hass.config.components:
-            self.data["backfilled"] = True
+            self.data["backfilled"] = BACKFILL_VERSION
             return
         try:
             from homeassistant.components.recorder import get_instance
@@ -147,24 +153,32 @@ class Tracker:
             start = now - timedelta(days=5 * 366)
             ids = set(self.counters.values())
             result = await get_instance(self.hass).async_add_executor_job(
-                statistics_during_period, self.hass, start, now, ids, "month", None, {"change"}
+                statistics_during_period, self.hass, start, now, ids, "hour", None, {"change"}
             )
         except Exception:  # noqa: BLE001 – ohne Statistik einfach live zählen
             _LOGGER.warning("Monate konnten nicht aus der Statistik gelesen werden", exc_info=True)
-            self.data["backfilled"] = True
+            self.data["backfilled"] = BACKFILL_VERSION
             return
         months = self.data["months"]
+        dropped = 0
         for short, entity in self.counters.items():
             for row in result.get(entity, []):
                 begin = row["start"]
                 begin = dt_util.utc_from_timestamp(begin) if isinstance(begin, (int, float)) else begin
                 change = row.get("change")
-                if change is None or change < 0:
+                if change is None or change <= 0:
+                    continue
+                if change > MAX_HOURLY_KWH:
+                    dropped += 1
                     continue
                 month = months.setdefault(_month_key(begin), _empty_month())
-                month[short] = float(change)
-        self.data["backfilled"] = True
-        _LOGGER.info("PV-Auswertung: %d Monate aus der Statistik übernommen", len(months))
+                month[short] += float(change)
+        self.data["backfilled"] = BACKFILL_VERSION
+        self.data["dropped"] = dropped
+        _LOGGER.info(
+            "PV-Auswertung: %d Monate aus der Statistik übernommen, %d unplausible Stundenwerte verworfen",
+            len(months), dropped,
+        )
 
     @callback
     def async_start(self) -> None:

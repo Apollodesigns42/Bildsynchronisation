@@ -36,6 +36,10 @@ DEFAULT_PRICE = 0.30
 DEFAULT_FEED_IN = 0.082
 
 MAX_STEP_KWH = 100.0
+# Statistik-Übernahme: Stundenwerte darüber sind Messfehler (z. B. 42949673 kWh
+# = Überlauf eines 32-Bit-Zählers) und werden verworfen.
+MAX_HOURLY_KWH = 50.0
+BACKFILL_VERSION = 2
 MONTHS_KEPT = 60
 STRING_DAYS_KEPT = 60
 SOH_MIN_DSOC = 40          # Prozentpunkte am Stück entladen für eine Messung

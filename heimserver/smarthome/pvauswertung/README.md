@@ -36,6 +36,8 @@ Dann *Einstellungen → Geräte & Dienste → Integration hinzufügen → „PV-
 
 Die Werte lassen sich später unter *Konfigurieren* ändern.
 
+**Messfehler in der Statistik:** Enpal meldet gelegentlich kurz unsinnige Zählerstände wie 42.949.673 kWh. Das ist der Überlauf eines 32-Bit-Zählers. Bei der Übernahme werden deshalb Stundenwerte über 50 kWh verworfen. Wie viele, steht im Attribut `statistik_ausreisser_verworfen` von „Produktion diesen Monat“. Im Energie-Dashboard bleibt so ein Ausreißer sichtbar, bis er korrigiert wird: *Einstellungen → Entwicklerwerkzeuge bzw. Werkzeuge → Statistiken → beim Zähler das Anpassen-Symbol → die betroffene Stunde auf 0 setzen*.
+
 ## So wird gerechnet
 
 | Größe | Formel |
