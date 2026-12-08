@@ -31,20 +31,20 @@ content: |
   |:--|--:|--:|--:|--:|
   {% for d in alle -%}
   {%- set b = '**' if d == gesamt else '' -%}
-  | {{ b }}{{ 'Gesamt' if d == gesamt else device_attr(d, 'name') }}{{ b }} | {{ b }}{{ wert(d, 'energie_heute', 'kWh') }}{{ b }} | {{ b }}{{ gestern(d) }}{{ b }} | {{ b }}{{ wert(d, 'energie_diesen_monat', 'kWh', 1) }}{{ b }} | {{ b }}{{ wert(d, 'energie_dieses_jahr', 'kWh', 0) }}{{ b }} |
+  | {{ b }}{{ 'Gesamt' if d == gesamt else device_attr(d, 'name') }}{{ b }} | {{ b }}{{ wert(d, 'energie_heute', 'kWh') }}{{ b }} | {{ b }}{{ gestern(d) }}{{ b }} | {{ b }}{{ wert(d, 'energie_diesen_monat', 'kWh', 1) }}{{ b }} | {{ b }}{{ wert(d, 'energie_dieses_jahr', 'kWh', 1) }}{{ b }} |
   {% endfor -%}
   {%- if gesamt %}
   {%- set kosten = device_entities(gesamt) | select('search', '_kosten_heute$') | list %}
   {%- if kosten %}
 
-  💶 **Kosten:** heute {{ wert(gesamt, 'kosten_heute', '€') }} · Monat {{ wert(gesamt, 'kosten_diesen_monat', '€') }} · Jahr {{ wert(gesamt, 'kosten_dieses_jahr', '€', 0) }}
+  💶 **Kosten:** heute {{ wert(gesamt, 'kosten_heute', '€') }} · Monat {{ wert(gesamt, 'kosten_diesen_monat', '€') }} · Jahr {{ wert(gesamt, 'kosten_dieses_jahr', '€') }}
   {%- endif %}
   {%- set takte = integration_entities('klimaverbrauch') | select('search', '_verdichterstarts_heute$') | list %}
   {%- for e in takte %}
   {%- set d = device_id(e) %}
   {%- set a = states[e].attributes %}
 
-  ⚙️ **Verdichter{{ '' if d == gesamt else ' ' ~ device_attr(d, 'name') }}:** {{ 'läuft' if a.verdichter_laeuft else 'aus' }} · heute {{ states(e) }} Starts{{ ' (' ~ a.kurztakte_heute ~ ' kürzer als ' ~ a.kurztakt_grenze_min ~ ' min)' if a.kurztakte_heute }} · Laufzeit {{ wert(d, 'verdichterlaufzeit_heute', 'h', 1) }} · Ø {{ wert(d, 'laufzeit_je_start', 'min', 0) }} je Start{{ ' · gestern ' ~ a.gestern_starts ~ ' Starts' if a.gestern_starts is not none }}
+  ⚙️ **Verdichter{{ '' if d == gesamt else ' ' ~ device_attr(d, 'name') }}:** {{ 'läuft' if a.verdichter_laeuft else 'aus' }} · heute {{ states(e) }} {{ 'Start' if states(e) == '1' else 'Starts' }}{{ ' (' ~ a.kurztakte_heute ~ ' kürzer als ' ~ a.kurztakt_grenze_min ~ ' min)' if a.kurztakte_heute }} · Laufzeit {{ wert(d, 'verdichterlaufzeit_heute', 'h', 1) }} · Ø {{ wert(d, 'laufzeit_je_start', 'min', 0) }} je Start{{ ' · gestern ' ~ a.gestern_starts ~ (' Start' if a.gestern_starts == 1 else ' Starts') if a.gestern_starts is not none }}
   {%- endfor %}
   {%- set faktor = device_entities(gesamt) | select('search', '_verbrauch_je_gradtag$') | first | default('') %}
   {%- if faktor %}
