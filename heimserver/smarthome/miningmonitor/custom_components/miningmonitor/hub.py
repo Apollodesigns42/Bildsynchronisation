@@ -156,6 +156,7 @@ class Hub:
             "energy": stored.get("energy") or {},
             "best": float(stored.get("best") or 0.0),
             "blocks": stored.get("blocks") or [],
+            "block_counts": stored.get("block_counts") or {},
         }
         for sid in self.miners:
             self.data["energy"].setdefault(sid, {"day": 0.0, "month": 0.0, "yesterday": None})
@@ -230,8 +231,16 @@ class Hub:
             best = parse_diff(info.get(key))
             if best and best > self.data["best"]:
                 self.data["best"] = best
+        # Bitaxe/AxeOS: blockFound (bleibt gesetzt, bis er bestätigt wird)
         if info.get("blockFound") and not any(b.get("miner") == miner.name for b in self.data["blocks"][-1:]):
             self.data["blocks"].append({"miner": miner.name, "zeit": dt_util.now().isoformat()})
+        # NerdQAxe: Zähler gefundener Blöcke
+        total = _num(info, "totalFoundBlocks") or _num(info, "foundBlocks")
+        if total is not None:
+            seen = self.data.setdefault("block_counts", {})
+            if miner.sid in seen and total > seen[miner.sid]:
+                self.data["blocks"].append({"miner": miner.name, "zeit": dt_util.now().isoformat()})
+            seen[miner.sid] = total
 
     def _rollover(self) -> None:
         now = dt_util.now()
