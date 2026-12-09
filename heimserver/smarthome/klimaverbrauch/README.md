@@ -161,7 +161,7 @@ Gezählt wird ab der Einrichtung. Werte aus der Zeit davor gibt es nicht.
 - `…_heizgradtage_heute` und `…_kuehlgradtage_heute`
 - `…_verbrauch_je_gradtag`
 - `…_energie_zahlerstand`: fortlaufender Gesamtzähler, der richtige Sensor fürs Energie-Dashboard
-- `…_cop_jetzt_schatzung` und `…_cop_heute_schatzung` (Attribut `cop_monat`)
+- `…_cop_jetzt_schatzung`, `…_cop_heute_schatzung` sowie COP für Woche, Monat und Jahr. Gemittelt wird nach Strom gewichtet: Wärme ÷ Strom im Zeitraum.
 - `…_warme_heute_schatzung`: geschätzte abgegebene Wärme in kWh
 - bei Multisplit: `…_verdichterstarts_heute`, `…_verdichterlaufzeit_heute`, `…_laufzeit_je_start` und `…_kurztakte_heute`
 
@@ -182,6 +182,8 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 - **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Auf 1.6:** Den COP gibt es jetzt auch für Woche, Monat und Jahr (Sensoren `…_cop_diese_woche_schatzung`, `…_cop_diesen_monat_schatzung`, `…_cop_dieses_jahr_schatzung`, jeweils mit den Attributen `waerme_kwh` und `strom_kwh`). Woche und Jahr werden beim Update aus dem bisherigen Tagesverlauf nachgerechnet. Die neue `karte-uebersicht.yaml` übernehmen.
 
 **Auf 1.5:** Keine Einstellung nötig. Die Abtau-Sensoren erscheinen von selbst, und die neue `karte-uebersicht.yaml` zeigt sie an.
 

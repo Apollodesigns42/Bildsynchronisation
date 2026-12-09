@@ -257,6 +257,27 @@ COP_DAY = KlimaSensorDescription(
     attrs=lambda t, sid: {"cop_monat": t.cop_average("month")},
 )
 
+def _cop_period(period: str, key: str) -> KlimaSensorDescription:
+    return KlimaSensorDescription(
+        key=key,
+        translation_key=f"cop_{period}",
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        icon="mdi:heat-pump-outline",
+        value=lambda t, sid: t.cop_average(period),
+        attrs=lambda t, sid: {
+            "waerme_kwh": t.heat_energy(period),
+            "strom_kwh": round(t.data["heat"][f"{period}_el"], 2),
+        },
+    )
+
+
+COP_PERIODS = [
+    _cop_period("week", "cop_woche"),
+    _cop_period("month", "cop_monat"),
+    _cop_period("year", "cop_jahr"),
+]
+
 HEAT_DAY = KlimaSensorDescription(
     key="waerme_heute",
     translation_key="heat_day",
@@ -334,6 +355,7 @@ async def async_setup_entry(
             FACTOR,
             COP_NOW,
             COP_DAY,
+            *COP_PERIODS,
             HEAT_DAY,
         ]
     async_add_entities(

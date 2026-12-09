@@ -89,7 +89,13 @@ def _empty_outdoor() -> dict[str, Any]:
 
 def _empty_heat() -> dict[str, Any]:
     # Geschätzte abgegebene Wärme/Kälte und der Strom, für den es eine Schätzung gab.
-    return {"day": 0.0, "day_el": 0.0, "month": 0.0, "month_el": 0.0}
+    return {"day": 0.0, "day_el": 0.0, "week": 0.0, "week_el": 0.0,
+            "month": 0.0, "month_el": 0.0, "year": 0.0, "year_el": 0.0}
+
+
+def _week_key(when: datetime) -> str:
+    year, week, _ = when.isocalendar()
+    return f"{year}-W{week:02d}"
 
 
 def _empty_compressor() -> dict[str, Any]:
@@ -162,6 +168,7 @@ class Tracker:
         now = dt_util.now()
         self.data = {
             "day": stored.get("day") or now.date().isoformat(),
+            "week": stored.get("week") or _week_key(now),
             "month": stored.get("month") or now.strftime("%Y-%m"),
             "year": stored.get("year") or now.strftime("%Y"),
             "units": stored.get("units") or {},
@@ -173,6 +180,8 @@ class Tracker:
             "defrost": {**_empty_defrost(), **(stored.get("defrost") or {})},
             "history": stored.get("history") or [],
         }
+        if "year_el" not in (stored.get("heat") or {}):
+            self._init_heat_periods(now)
         # Nur die aktuell konfigurierten Anlagen behalten.
         self.data["units"] = {
             sid: {**_empty_unit(), **self.data["units"].get(sid, {})} for sid in self.units
@@ -559,8 +568,9 @@ class Tracker:
             part = delta * share
             heat["day"] += part * cop
             heat["day_el"] += part
-            heat["month"] += part * cop
-            heat["month_el"] += part
+            for period in ("week", "month", "year"):
+                heat[period] += part * cop
+                heat[f"{period}_el"] += part
 
     # ------------------------------------------------------------- Eigenstrom
 
@@ -782,6 +792,27 @@ class Tracker:
         room = sum(rooms) / len(rooms) if rooms else self.indoor_temp
         return self._cop(room, self.mode())
 
+    def _init_heat_periods(self, now: datetime) -> None:
+        """Woche und Jahr beim Update auf diese Version aus dem Tagesverlauf nachrechnen."""
+        heat = self.data["heat"]
+        week, year = _week_key(now), now.strftime("%Y")
+        for period in ("week", "year"):
+            heat[period] = heat["day"]
+            heat[f"{period}_el"] = heat["day_el"]
+        for day in self.data["history"]:
+            cop = day.get("cop")
+            if cop is None:
+                continue
+            when = datetime.fromisoformat(day["datum"])
+            el = day.get("kwh", 0.0)
+            warm = day.get("waerme_kwh", el * cop)
+            if _week_key(when) == week:
+                heat["week"] += warm
+                heat["week_el"] += el
+            if day["datum"].startswith(year):
+                heat["year"] += warm
+                heat["year_el"] += el
+
     def heat_energy(self, period: str) -> float:
         return round(self.data["heat"][period], 2)
 
@@ -809,6 +840,10 @@ class Tracker:
         self.data["day"] = today
         heat = self.data["heat"]
         heat.update(day=0.0, day_el=0.0)
+        week = _week_key(now)
+        if self.data.get("week") != week:
+            self.data["week"] = week
+            heat.update(week=0.0, week_el=0.0)
         solar = self.data["solar"]
         solar["day"] = 0.0
         for unit in self.data["units"].values():
@@ -822,6 +857,7 @@ class Tracker:
                 unit["month"] = 0.0
         if self.data["year"] != year:
             self.data["year"] = year
+            heat.update(year=0.0, year_el=0.0)
             solar["year"] = 0.0
             for unit in self.data["units"].values():
                 unit["year"] = 0.0
@@ -846,6 +882,7 @@ class Tracker:
         cop = self.cop_average("day")
         if cop is not None:
             entry["cop"] = cop
+            entry["waerme_kwh"] = round(self.data["heat"]["day"], 2)
         comps = list(self.data["compressor"].values())
         for comp in comps:
             comp["y_starts"] = comp["starts"]

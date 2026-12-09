@@ -207,6 +207,15 @@
       },
       "defrost_minutes": {
         "name": "Abtaudauer heute"
+      },
+      "cop_week": {
+        "name": "COP diese Woche (Schätzung)"
+      },
+      "cop_month": {
+        "name": "COP diesen Monat (Schätzung)"
+      },
+      "cop_year": {
+        "name": "COP dieses Jahr (Schätzung)"
       }
     }
   },

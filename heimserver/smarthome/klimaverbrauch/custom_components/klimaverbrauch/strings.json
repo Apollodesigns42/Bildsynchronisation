@@ -207,6 +207,15 @@
       },
       "defrost_minutes": {
         "name": "Defrost time today"
+      },
+      "cop_week": {
+        "name": "COP this week (estimate)"
+      },
+      "cop_month": {
+        "name": "COP this month (estimate)"
+      },
+      "cop_year": {
+        "name": "COP this year (estimate)"
       }
     }
   },
