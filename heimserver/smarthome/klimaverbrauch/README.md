@@ -82,6 +82,32 @@ Bei Multisplit gibt es nur einen Verdichter, die Werte stehen deshalb beim Gerä
   - keine Absenkung mit kurzen Ein-Aus-Zeiten
   - den Lüfter auf Auto statt auf hoher Stufe
 
+## Langzeit: Verdichterstarts, Laufzeit, Abtauen
+
+Für die Einschätzung des Verschleißes zählt Klima-Verbrauch auch über längere Zeit mit:
+- **Verdichterstarts gesamt** und **Verdichterlaufzeit gesamt**: fortlaufende Zähler seit Beginn der Aufzeichnung. Die Attribute enthalten Starts, Kurztakte und Laufzeit für Woche, Monat, Jahr und gesamt sowie die **Starts je Betriebsstunde**.
+- **Abtauvorgänge gesamt**, mit Anzahl und Dauer für Woche, Monat, Jahr und gesamt.
+- Die Übersichtskarte zeigt das als Tabelle „🩺 Langzeit“.
+
+**Einordnung:** Für Inverter-Klimageräte veröffentlichen die Hersteller keine feste Zahl zulässiger Starts. Entscheidend für die Lebensdauer ist vor allem, **wie** gestartet wird:
+- **Gut:** wenige Starts mit langen Laufphasen, etwa unter 1 Start je Betriebsstunde.
+- **Ungünstig:** dauerhaft viele Kurztakte unter 10 Minuten. Jeder Start belastet den Verdichter, weil das Öl erst wieder verteilt werden muss.
+
+Die Werte im Zeitverlauf zu vergleichen (Winter mit Winter, Sommer mit Sommer) zeigt, ob sich das Verhalten verschlechtert. Die Zählung beginnt mit der Installation der Integration. Wie viele Starts die Anlage vorher hatte, lässt sich nicht auslesen.
+
+## Kondensatpumpen
+
+Pro Klimaanlage kann eine **Kondensatpumpe** eingetragen werden. Die Pumpe selbst meldet nichts, gebraucht wird deshalb eine Messung:
+- eine **Zwischensteckdose mit Leistungsmessung**, falls die Pumpe einen eigenen Netzstecker hat. Läufe werden ab 3 W gezählt.
+- oder ein **Shelly 1PM Mini** in der Zuleitung der Pumpe, vom Elektriker eingebaut, wenn die Pumpe aus dem Innengerät versorgt wird.
+- oder ein Schalter bzw. Binärsensor, der „an“ meldet, während die Pumpe läuft.
+
+Pumpenläufe dauern oft nur 10 bis 30 Sekunden. Die Messung muss deshalb schnell melden. Shelly-Geräte melden sofort, manche Cloud-Steckdosen nur alle 30 bis 60 Sekunden und verpassen kurze Läufe.
+
+Gezählt werden **Läufe heute** und **Läufe gesamt**, im Attribut auch für Woche, Monat und Jahr, dazu Laufzeit und letzte Laufdauer. **Hinweise** erscheinen, wenn die Pumpe länger als 5 Minuten am Stück läuft, was auf einen verstopften Schlauch oder einen hängenden Schwimmer hindeutet, oder öfter als 30-mal pro Stunde anläuft.
+
+Viele Kondensatpumpen haben außerdem einen **Alarmkontakt**, der bei Wasserstau das Innengerät abschaltet. Ein Shelly-Eingang daran kann zusätzlich einen Binärsensor „Kondensat-Alarm“ liefern.
+
 ## Abtauen
 
 Beim Heizen vereist der Wärmetauscher des Außengeräts, vor allem bei 0 bis 7 °C und feuchter Luft. Die Anlage taut ihn dann einige Minuten ab und heizt in dieser Zeit nicht. Klima-Verbrauch zählt:
@@ -182,6 +208,8 @@ Im Sommer zählen die Kühlgradtage über 22 °C auf dieselbe Weise.
 - **Energie-Dashboard:** Unter *Einstellungen → Dashboards → Energie → Einzelne Geräte* den Sensor **„Klimaanlagen gesamt Energie Zählerstand“** eintragen. Bei Multisplit **nicht** die *Energy Usage Total* der einzelnen Anlagen addieren, sonst zählt der Verbrauch doppelt.
 
 ## Aktualisieren und Entfernen
+
+**Auf 1.7:** Die Langzeit-Zähler werden beim Update aus dem bisherigen Tagesverlauf gebildet. Kondensatpumpen trägst du bei der jeweiligen Klimaanlage über *⋮ → Neu konfigurieren* ein. Die neue `karte-uebersicht.yaml` übernehmen.
 
 **Auf 1.6:** Den COP gibt es jetzt auch für Woche, Monat und Jahr (Sensoren `…_cop_diese_woche_schatzung`, `…_cop_diesen_monat_schatzung`, `…_cop_dieses_jahr_schatzung`, jeweils mit den Attributen `waerme_kwh` und `strom_kwh`). Woche und Jahr werden beim Update aus dem bisherigen Tagesverlauf nachgerechnet. Die neue `karte-uebersicht.yaml` übernehmen.
 

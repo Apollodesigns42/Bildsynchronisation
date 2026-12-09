@@ -95,14 +95,16 @@
             "energy_sensor": "Energy meter (kWh)",
             "current_sensor": "Operating current (A)",
             "climate_entity": "Climate entity",
-            "room_temp_sensor": "Room temperature sensor"
+            "room_temp_sensor": "Room temperature sensor",
+            "pump_entity": "Condensate pump"
           },
           "data_description": {
             "name": "e.g. Bedroom",
             "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
             "current_sensor": "Optional. Enables a current power reading in watts.",
             "climate_entity": "Required for multi-split: used to detect which indoor units are running.",
-            "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading."
+            "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading.",
+            "pump_entity": "Optional: power sensor (W) of a smart plug or a switch/binary sensor of the pump."
           }
         },
         "reconfigure": {
@@ -112,14 +114,16 @@
             "energy_sensor": "Energy meter (kWh)",
             "current_sensor": "Operating current (A)",
             "climate_entity": "Climate entity",
-            "room_temp_sensor": "Room temperature sensor"
+            "room_temp_sensor": "Room temperature sensor",
+            "pump_entity": "Condensate pump"
           },
           "data_description": {
             "name": "e.g. Bedroom",
             "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
             "current_sensor": "Optional. Enables a current power reading in watts.",
             "climate_entity": "Required for multi-split: used to detect which indoor units are running.",
-            "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading."
+            "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading.",
+            "pump_entity": "Optional: power sensor (W) of a smart plug or a switch/binary sensor of the pump."
           }
         }
       },
@@ -216,6 +220,21 @@
       },
       "cop_year": {
         "name": "COP this year (estimate)"
+      },
+      "compressor_starts_total": {
+        "name": "Compressor starts total"
+      },
+      "compressor_runtime_total": {
+        "name": "Compressor runtime total"
+      },
+      "defrost_total": {
+        "name": "Defrost cycles total"
+      },
+      "pump_runs": {
+        "name": "Condensate pump runs today"
+      },
+      "pump_runs_total": {
+        "name": "Condensate pump runs total"
       }
     }
   },

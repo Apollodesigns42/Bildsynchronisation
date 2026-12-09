@@ -62,6 +62,27 @@ content: |
 
   ❄️ **Abtauen:** {{ 'läuft gerade · ' if a.taut_gerade_ab }}heute {{ states(abtau) }}× · zusammen {{ a.dauer_heute_min | round(0) | int }} min{{ ' · zuletzt ' ~ zuletzt.strftime('%d.%m. %H:%M') if zuletzt }}{{ ' (' ~ a.letzte_dauer_min ~ ' min)' if a.letzte_dauer_min }}{{ ' · gestern ' ~ a.gestern_anzahl ~ '×' if a.gestern_anzahl is not none }}
   {%- endif %}
+  {%- set lz = device_entities(gesamt) | select('search', '_verdichterstarts_gesamt$') | first | default('') %}
+  {%- set la = device_entities(gesamt) | select('search', '_abtauvorg[a-z]*_gesamt$') | first | default('') %}
+  {%- set pumpen = integration_entities('klimaverbrauch') | select('search', '_kondensatpumpe_l[a-z]*_heute$') | list %}
+  {%- if lz or la or pumpen %}
+  {%- set s = states[lz].attributes if lz else {} %}
+  {%- set ab = states[la].attributes if la else {} %}
+
+  🩺 **Langzeit** (erfasst seit {{ as_datetime(s.erfasst_seit or ab.erfasst_seit).strftime('%d.%m.%Y') if (s.erfasst_seit or ab.erfasst_seit) else '–' }}){{ ' · ' ~ s.starts_je_betriebsstunde ~ ' Starts je Betriebsstunde' if s.starts_je_betriebsstunde }}
+
+  | Zeitraum | Starts | Kurztakte | Laufzeit | Abtauen | Pumpenläufe |
+  |:--|--:|--:|--:|--:|--:|
+  {% for p, label in [('woche', 'Woche'), ('monat', 'Monat'), ('jahr', 'Jahr'), ('gesamt', 'Gesamt')] -%}
+  {%- set pl = namespace(n=0, da=false) -%}
+  {%- for e in pumpen %}{%- set v = state_attr(e, 'laeufe_' ~ p) %}{%- if v is number %}{%- set pl.n = pl.n + v %}{%- set pl.da = true %}{%- endif %}{%- endfor -%}
+  | {{ label }} | {{ s['starts_' ~ p] | int if s['starts_' ~ p] is number else '–' }} | {{ s['kurztakte_' ~ p] | int if s['kurztakte_' ~ p] is number else '–' }} | {{ (s['laufzeit_h_' ~ p] | round(0) | int ~ ' h') if s['laufzeit_h_' ~ p] is number else '–' }} | {{ (ab['abtauen_' ~ p] | int ~ '× / ' ~ ab['abtauen_min_' ~ p] | round(0) | int ~ ' min') if ab['abtauen_' ~ p] is number else '–' }} | {{ pl.n | int if pl.da else '–' }} |
+  {% endfor %}
+  {%- for e in pumpen %}{%- set h = state_attr(e, 'hinweise') or [] %}{%- if h %}
+
+  ⚠️ **Kondensatpumpe {{ device_attr(device_id(e), 'name') }}:** {{ h | join(' · ') }}
+  {%- endif %}{%- endfor %}
+  {%- endif %}
   {%- set faktor = device_entities(gesamt) | select('search', '_verbrauch_je_gradtag$') | first | default('') %}
   {%- if faktor %}
 

@@ -34,6 +34,7 @@ from .const import (
     CONF_OUTDOOR,
     CONF_POWER_FACTOR,
     CONF_PRICE,
+    CONF_PUMP,
     CONF_ROOM_TEMP,
     CONF_VOLTAGE,
     COP_DELTA_AUSSEN,
@@ -58,6 +59,10 @@ from .const import (
     MAX_STEP_KWH,
     MIN_DEGREE_DAYS,
     SHORT_CYCLE_MIN,
+    LONG_FIELDS,
+    PUMP_LONG_S,
+    PUMP_MAX_PER_HOUR,
+    PUMP_MIN_W,
     SUBENTRY_TYPE,
 )
 
@@ -91,6 +96,12 @@ def _empty_heat() -> dict[str, Any]:
     # Geschätzte abgegebene Wärme/Kälte und der Strom, für den es eine Schätzung gab.
     return {"day": 0.0, "day_el": 0.0, "week": 0.0, "week_el": 0.0,
             "month": 0.0, "month_el": 0.0, "year": 0.0, "year_el": 0.0}
+
+
+def _empty_pump() -> dict[str, Any]:
+    return {"seen": False, "running": False, "start": None, "seg_start": None,
+            "runs": 0, "secs": 0.0, "last_len": None, "last_start": None,
+            "y_runs": None, "y_secs": None}
 
 
 def _week_key(when: datetime) -> str:
@@ -149,6 +160,7 @@ class Tracker:
                 "current": sub.data.get(CONF_CURRENT) or None,
                 "climate": sub.data.get(CONF_CLIMATE) or None,
                 "room": sub.data.get(CONF_ROOM_TEMP) or None,
+                "pump": sub.data.get(CONF_PUMP) or None,
             }
             for sid, sub in entry.subentries.items()
             if sub.subentry_type == SUBENTRY_TYPE
@@ -179,7 +191,27 @@ class Tracker:
             "solar": {**_empty_solar(), **(stored.get("solar") or {})},
             "defrost": {**_empty_defrost(), **(stored.get("defrost") or {})},
             "history": stored.get("history") or [],
+            "pumps": stored.get("pumps") or {},
+            "since": stored.get("since"),
+            "totals": stored.get("totals"),
         }
+        self._pump_starts: dict[str, list[float]] = {}
+        if self.data["totals"] is None:
+            # Erstmals: Langzeit-Zähler aus dem bisherigen Tagesverlauf bilden.
+            self.data["totals"] = {
+                f: round(sum(d.get(f, 0) or 0 for d in self.data["history"]
+                             if not isinstance(d.get(f), dict)), 3)
+                for f in LONG_FIELDS
+            }
+        if not self.data["since"]:
+            history = self.data["history"]
+            self.data["since"] = history[0]["datum"] if history else now.date().isoformat()
+        self.data["pumps"] = {
+            sid: {**_empty_pump(), **self.data["pumps"].get(sid, {})}
+            for sid, u in self.units.items() if u["pump"]
+        }
+        for pump in self.data["pumps"].values():
+            pump.update(start=None, seg_start=None)
         if "year_el" not in (stored.get("heat") or {}):
             self._init_heat_periods(now)
         # Nur die aktuell konfigurierten Anlagen behalten.
@@ -218,6 +250,7 @@ class Tracker:
         watched += [u["room"] for u in self.units.values() if u["room"]]
         if self.defrost_entity:
             watched.append(self.defrost_entity)
+        watched += [u["pump"] for u in self.units.values() if u["pump"]]
         if watched:
             self._unsubs.append(
                 async_track_state_change_event(self.hass, watched, self._on_other)
@@ -261,6 +294,8 @@ class Tracker:
         for comp in self.data["compressor"].values():
             self._accumulate_compressor(comp, now.timestamp())
         self._accumulate_defrost(now.timestamp())
+        for pump in self.data["pumps"].values():
+            self._accumulate_pump(pump, now.timestamp())
         await self._store.async_save(self.data)
 
     # ------------------------------------------------------------ Listener
@@ -289,9 +324,148 @@ class Tracker:
         self._rollover(now)
         changed = self._update_compressors(now)
         changed = self._update_defrost(now) or changed
+        changed = self._update_pumps(now) or changed
         if changed:
             self._save()
         self._notify()
+
+    # ------------------------------------------------------- Kondensatpumpen
+
+    def _pump_on(self, sid: str) -> bool | None:
+        entity = self.units[sid]["pump"]
+        state = self.hass.states.get(entity) if entity else None
+        if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            return None
+        if state.state in ("on", "off"):
+            return state.state == "on"
+        value = _float(state)
+        return None if value is None else value > PUMP_MIN_W
+
+    @callback
+    def _update_pumps(self, now: datetime) -> bool:
+        changed = False
+        ts = now.timestamp()
+        for sid, pump in self.data["pumps"].items():
+            on = self._pump_on(sid)
+            if on is None:
+                continue
+            if not pump["seen"]:
+                pump.update(seen=True, running=on, seg_start=ts if on else None)
+                changed = True
+            elif on and not pump["running"]:
+                pump.update(running=True, start=ts, seg_start=ts, last_start=ts)
+                pump["runs"] += 1
+                starts = self._pump_starts.setdefault(sid, [])
+                starts.append(ts)
+                del starts[:-200]
+                changed = True
+            elif not on and pump["running"]:
+                self._accumulate_pump(pump, ts)
+                if pump["start"] is not None:
+                    pump["last_len"] = ts - pump["start"]
+                pump.update(running=False, start=None, seg_start=None)
+                changed = True
+        return changed
+
+    @staticmethod
+    def _accumulate_pump(pump: dict[str, Any], ts: float) -> None:
+        if pump["running"] and pump["seg_start"] is not None and ts > pump["seg_start"]:
+            pump["secs"] += ts - pump["seg_start"]
+            pump["seg_start"] = ts
+
+    def pump_hints(self, sid: str) -> list[str]:
+        pump = self.data["pumps"].get(sid)
+        if not pump:
+            return []
+        hints = []
+        now = dt_util.now().timestamp()
+        if pump["running"] and pump["start"] and now - pump["start"] > PUMP_LONG_S:
+            hints.append(f"läuft seit {int((now - pump['start']) / 60)} min am Stück")
+        recent = [t for t in self._pump_starts.get(sid, []) if now - t < 3600]
+        if len(recent) > PUMP_MAX_PER_HOUR:
+            hints.append(f"{len(recent)} Läufe in der letzten Stunde")
+        return hints
+
+    def pump_attrs(self, sid: str) -> dict[str, Any]:
+        pump = self.data["pumps"][sid]
+        secs = pump["secs"]
+        if pump["running"] and pump["seg_start"] is not None:
+            secs += max(0.0, dt_util.now().timestamp() - pump["seg_start"])
+        name = self.units[sid]["name"]
+        return {
+            "laeuft": pump["running"],
+            "laufzeit_heute_min": round(secs / 60, 1),
+            "letzte_laufdauer_s": round(pump["last_len"]) if pump["last_len"] else None,
+            "gestern_laeufe": pump["y_runs"],
+            **{f"laeufe_{p}": self.long_sum("pumpen", p, unit=name) for p in ("woche", "monat", "jahr", "gesamt")},
+            "hinweise": self.pump_hints(sid),
+        }
+
+    # -------------------------------------------------------------- Langzeit
+
+    def _today_value(self, field: str, unit: str | None = None) -> float:
+        comps = list(self.data["compressor"].values())
+        d = self.data["defrost"]
+        pumps = self.data["pumps"]
+        if field == "starts":
+            return sum(c["starts"] for c in comps)
+        if field == "kurztakte":
+            return sum(c["short"] for c in comps)
+        if field == "laufzeit_h":
+            return sum(self._compressor_runtime_s(c) for c in comps) / 3600
+        if field == "abtauen":
+            return d["count"] if self.has_defrost else 0
+        if field == "abtauen_min":
+            return self.defrost_minutes() if self.has_defrost else 0
+        if field in ("pumpen", "pumpen_min"):
+            total = 0.0
+            for sid, pump in pumps.items():
+                if unit is not None and self.units[sid]["name"] != unit:
+                    continue
+                if field == "pumpen":
+                    total += pump["runs"]
+                else:
+                    secs = pump["secs"]
+                    if pump["running"] and pump["seg_start"] is not None:
+                        secs += max(0.0, dt_util.now().timestamp() - pump["seg_start"])
+                    total += secs / 60
+            return total
+        return 0.0
+
+    def long_sum(self, field: str, period: str, unit: str | None = None) -> float:
+        """Summe eines Feldes für woche/monat/jahr/gesamt, inklusive heute."""
+        today = self._today_value(field, unit)
+        if period == "gesamt":
+            if unit is not None:
+                past = sum((d.get(field) or {}).get(unit, 0) for d in self.data["history"]
+                           if isinstance(d.get(field), dict))
+                return round(past + today, 2)
+            return round(self.data["totals"].get(field, 0) + today, 2)
+        now = dt_util.now()
+        if period == "woche":
+            match = lambda day: _week_key(datetime.fromisoformat(day)) == _week_key(now)
+        elif period == "monat":
+            match = lambda day: day.startswith(now.strftime("%Y-%m"))
+        else:
+            match = lambda day: day.startswith(now.strftime("%Y"))
+        past = 0.0
+        for d in self.data["history"]:
+            if not match(d["datum"]):
+                continue
+            value = d.get(field)
+            if isinstance(value, dict):
+                value = value.get(unit, 0) if unit is not None else sum(value.values())
+            elif unit is not None:
+                continue
+            past += value or 0
+        return round(past + today, 2)
+
+    def long_attrs(self, fields: tuple[str, ...]) -> dict[str, Any]:
+        attrs: dict[str, Any] = {"erfasst_seit": self.data["since"]}
+        for field in fields:
+            for period in ("woche", "monat", "jahr", "gesamt"):
+                attrs[f"{field}_{period}"] = self.long_sum(field, period)
+        return attrs
 
     # ---------------------------------------------------------------- Abtauen
 
@@ -836,6 +1010,8 @@ class Tracker:
         for comp in self.data["compressor"].values():
             self._accumulate_compressor(comp, midnight.timestamp())
         self._accumulate_defrost(midnight.timestamp())
+        for pump in self.data["pumps"].values():
+            self._accumulate_pump(pump, midnight.timestamp())
         self._finish_day()
         self.data["day"] = today
         heat = self.data["heat"]
@@ -866,6 +1042,8 @@ class Tracker:
         for comp in self.data["compressor"].values():
             comp.update(starts=0, runtime=0.0, short=0)
         self.data["defrost"].update(count=0, secs=0.0)
+        for pump in self.data["pumps"].values():
+            pump.update(runs=0, secs=0.0)
 
     @callback
     def _finish_day(self) -> None:
@@ -898,6 +1076,20 @@ class Tracker:
             d["y_secs"] = d["secs"]
             entry["abtauen"] = d["count"]
             entry["abtauen_min"] = round(d["secs"] / 60, 1)
+        if self.data["pumps"]:
+            entry["pumpen"] = {self.units[sid]["name"]: p["runs"] for sid, p in self.data["pumps"].items()}
+            entry["pumpen_min"] = {
+                self.units[sid]["name"]: round(p["secs"] / 60, 1) for sid, p in self.data["pumps"].items()
+            }
+            for pump in self.data["pumps"].values():
+                pump["y_runs"], pump["y_secs"] = pump["runs"], pump["secs"]
+        totals = self.data["totals"]
+        for field in LONG_FIELDS:
+            value = entry.get(field)
+            if isinstance(value, dict):
+                value = sum(value.values())
+            if value:
+                totals[field] = round(totals.get(field, 0) + value, 3)
         if self.has_solar:
             entry["eigen_kwh"] = round(self.data["solar"]["day"], 3)
         out = self.data["outdoor"]

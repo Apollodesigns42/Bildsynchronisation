@@ -95,14 +95,16 @@
             "energy_sensor": "Energiezähler (kWh)",
             "current_sensor": "Betriebsstrom (A)",
             "climate_entity": "Klimagerät",
-            "room_temp_sensor": "Raumtemperatur-Sensor"
+            "room_temp_sensor": "Raumtemperatur-Sensor",
+            "pump_entity": "Kondensatpumpe"
           },
           "data_description": {
             "name": "z. B. Schlafzimmer",
             "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
             "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt.",
             "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen.",
-            "room_temp_sensor": "Optional, z. B. X-Sense im Raum. Wird statt der zu hohen Anzeige der Klimaanlage verwendet."
+            "room_temp_sensor": "Optional, z. B. X-Sense im Raum. Wird statt der zu hohen Anzeige der Klimaanlage verwendet.",
+            "pump_entity": "Optional: Leistungssensor (W) einer Messsteckdose oder ein Schalter/Binärsensor der Pumpe. Läufe werden ab 3 W gezählt."
           }
         },
         "reconfigure": {
@@ -112,14 +114,16 @@
             "energy_sensor": "Energiezähler (kWh)",
             "current_sensor": "Betriebsstrom (A)",
             "climate_entity": "Klimagerät",
-            "room_temp_sensor": "Raumtemperatur-Sensor"
+            "room_temp_sensor": "Raumtemperatur-Sensor",
+            "pump_entity": "Kondensatpumpe"
           },
           "data_description": {
             "name": "z. B. Schlafzimmer",
             "energy_sensor": "Am besten der fortlaufende Gesamtzähler, z. B. „Energy Usage Total“.",
             "current_sensor": "Optional. Damit gibt es eine aktuelle Leistung in Watt.",
             "climate_entity": "Bei Multisplit nötig: daran wird erkannt, welche Innengeräte gerade laufen.",
-            "room_temp_sensor": "Optional, z. B. X-Sense im Raum. Wird statt der zu hohen Anzeige der Klimaanlage verwendet."
+            "room_temp_sensor": "Optional, z. B. X-Sense im Raum. Wird statt der zu hohen Anzeige der Klimaanlage verwendet.",
+            "pump_entity": "Optional: Leistungssensor (W) einer Messsteckdose oder ein Schalter/Binärsensor der Pumpe. Läufe werden ab 3 W gezählt."
           }
         }
       },
@@ -216,6 +220,21 @@
       },
       "cop_year": {
         "name": "COP dieses Jahr (Schätzung)"
+      },
+      "compressor_starts_total": {
+        "name": "Verdichterstarts gesamt"
+      },
+      "compressor_runtime_total": {
+        "name": "Verdichterlaufzeit gesamt"
+      },
+      "defrost_total": {
+        "name": "Abtauvorgänge gesamt"
+      },
+      "pump_runs": {
+        "name": "Kondensatpumpe Läufe heute"
+      },
+      "pump_runs_total": {
+        "name": "Kondensatpumpe Läufe gesamt"
       }
     }
   },

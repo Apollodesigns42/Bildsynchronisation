@@ -26,6 +26,7 @@ CONF_ENERGY = "energy_sensor"
 CONF_CURRENT = "current_sensor"
 CONF_CLIMATE = "climate_entity"
 CONF_ROOM_TEMP = "room_temp_sensor"
+CONF_PUMP = "pump_entity"
 
 DEFAULT_PRICE = 0.30
 DEFAULT_HEAT_BASE = 15.0
@@ -49,6 +50,14 @@ COP_MAX = 7.0
 # darunter gelten als Kurztakt.
 COMPRESSOR_MIN_AMPS = 0.3
 SHORT_CYCLE_MIN = 10
+
+# Kondensatpumpe: läuft ab dieser Leistung; Hinweise bei langen oder sehr häufigen Läufen
+PUMP_MIN_W = 3.0
+PUMP_LONG_S = 300
+PUMP_MAX_PER_HOUR = 30
+
+# Langzeit-Zähler: Felder im Tagesverlauf
+LONG_FIELDS = ("starts", "kurztakte", "laufzeit_h", "abtauen", "abtauen_min", "pumpen", "pumpen_min")
 
 HISTORY_DAYS = 400
 FACTOR_DAYS = 30

@@ -226,6 +226,61 @@ def _solar(period: str) -> KlimaSensorDescription:
     )
 
 
+def _starts_attrs(t: Tracker, sid: str | None) -> dict[str, Any]:
+    attrs = t.long_attrs(("starts", "kurztakte", "laufzeit_h"))
+    hours, starts = attrs["laufzeit_h_gesamt"], attrs["starts_gesamt"]
+    attrs["starts_je_betriebsstunde"] = round(starts / hours, 2) if hours else None
+    return attrs
+
+
+LONG_COMPRESSOR = [
+    KlimaSensorDescription(
+        key="verdichterstarts_gesamt",
+        translation_key="compressor_starts_total",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:counter",
+        value=lambda t, sid: int(t.long_sum("starts", "gesamt")),
+        attrs=_starts_attrs,
+    ),
+    KlimaSensorDescription(
+        key="verdichterlaufzeit_gesamt",
+        translation_key="compressor_runtime_total",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=0,
+        icon="mdi:timer-outline",
+        value=lambda t, sid: t.long_sum("laufzeit_h", "gesamt"),
+    ),
+]
+
+LONG_DEFROST = KlimaSensorDescription(
+    key="abtauvorgaenge_gesamt",
+    translation_key="defrost_total",
+    state_class=SensorStateClass.TOTAL_INCREASING,
+    icon="mdi:snowflake-melt",
+    value=lambda t, sid: int(t.long_sum("abtauen", "gesamt")),
+    attrs=lambda t, sid: t.long_attrs(("abtauen", "abtauen_min")),
+)
+
+PUMP = [
+    KlimaSensorDescription(
+        key="kondensatpumpe_laeufe_heute",
+        translation_key="pump_runs",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:pump",
+        value=lambda t, sid: t.data["pumps"][sid]["runs"],
+        attrs=lambda t, sid: t.pump_attrs(sid),
+    ),
+    KlimaSensorDescription(
+        key="kondensatpumpe_laeufe_gesamt",
+        translation_key="pump_runs_total",
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        icon="mdi:pump",
+        value=lambda t, sid: int(t.long_sum("pumpen", "gesamt", unit=t.units[sid]["name"])),
+    ),
+]
+
 DEFROST = [
     KlimaSensorDescription(
         key="abtauvorgaenge_heute",
@@ -325,6 +380,8 @@ async def async_setup_entry(
             descriptions.append(COP_UNIT)
         if sid in tracker.compressor_systems():
             descriptions += COMPRESSOR
+        if unit["pump"]:
+            descriptions += PUMP
         async_add_entities(
             [KlimaSensor(tracker, d, device, f"{sid}_{d.key}", sid) for d in descriptions],
             config_subentry_id=sid,
@@ -342,7 +399,9 @@ async def async_setup_entry(
     if tracker.price > 0:
         descriptions += [_cost(p) for p in PERIODS]
     if tracker.has_defrost:
-        descriptions += DEFROST
+        descriptions += DEFROST + [LONG_DEFROST]
+    if tracker.compressor_systems():
+        descriptions += LONG_COMPRESSOR
     if tracker.has_solar:
         descriptions += [SOLAR_NOW] + [_solar(p) for p in PERIODS]
     if "gesamt" in tracker.compressor_systems():
