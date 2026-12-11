@@ -1,0 +1,99 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Fensterwächter",
+        "data": {
+          "open_delay": "Verzögerung bei offenem Kontakt",
+          "close_delay": "Verzögerung nach dem Schließen",
+          "temperature_drop": "Temperatursturz",
+          "drop_minutes": "… innerhalb von",
+          "max_pause": "Höchstdauer bei Temperatur-Erkennung"
+        },
+        "data_description": {
+          "open_delay": "Kurzes Öffnen (z. B. Katze rauslassen) löst nichts aus.",
+          "temperature_drop": "Fällt die Raumtemperatur so stark, gilt das Fenster als offen (nur während geheizt wird).",
+          "max_pause": "Danach wird die Heizung wieder eingeschaltet, auch wenn die Temperatur noch nicht steigt."
+        },
+        "description": "Danach die Räume über „Raum hinzufügen“ eintragen."
+      }
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fensterwächter",
+        "data": {
+          "open_delay": "Verzögerung bei offenem Kontakt",
+          "close_delay": "Verzögerung nach dem Schließen",
+          "temperature_drop": "Temperatursturz",
+          "drop_minutes": "… innerhalb von",
+          "max_pause": "Höchstdauer bei Temperatur-Erkennung"
+        },
+        "data_description": {
+          "open_delay": "Kurzes Öffnen (z. B. Katze rauslassen) löst nichts aus.",
+          "temperature_drop": "Fällt die Raumtemperatur so stark, gilt das Fenster als offen (nur während geheizt wird).",
+          "max_pause": "Danach wird die Heizung wieder eingeschaltet, auch wenn die Temperatur noch nicht steigt."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "raum": {
+      "entry_type": "Raum",
+      "initiate_flow": {
+        "user": "Raum hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Raum hinzufügen",
+          "data": {
+            "name": "Name",
+            "climates": "Thermostate und Klimageräte",
+            "window_sensors": "Fensterkontakte",
+            "temperature_sensor": "Raumtemperatur",
+            "use_temperature": "Auch per Temperatursturz erkennen"
+          },
+          "data_description": {
+            "climates": "Diese Geräte werden bei offenem Fenster ausgeschaltet und danach wiederhergestellt.",
+            "window_sensors": "Optional. Echte Kontakte sind am zuverlässigsten.",
+            "temperature_sensor": "Optional, z. B. X-Sense oder das Thermostat selbst. Für die Erkennung wie bei Tado."
+          }
+        },
+        "reconfigure": {
+          "title": "Raum ändern",
+          "data": {
+            "name": "Name",
+            "climates": "Thermostate und Klimageräte",
+            "window_sensors": "Fensterkontakte",
+            "temperature_sensor": "Raumtemperatur",
+            "use_temperature": "Auch per Temperatursturz erkennen"
+          },
+          "data_description": {
+            "climates": "Diese Geräte werden bei offenem Fenster ausgeschaltet und danach wiederhergestellt.",
+            "window_sensors": "Optional. Echte Kontakte sind am zuverlässigsten.",
+            "temperature_sensor": "Optional, z. B. X-Sense oder das Thermostat selbst. Für die Erkennung wie bei Tado."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "window_open": {
+        "name": "Fenster offen"
+      }
+    },
+    "switch": {
+      "active": {
+        "name": "Aktiv"
+      }
+    }
+  }
+}

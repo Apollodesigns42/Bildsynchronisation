@@ -1,0 +1,83 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Fensterwächter",
+        "data": {
+          "open_delay": "Delay after contact opens",
+          "close_delay": "Delay after closing",
+          "temperature_drop": "Temperature drop",
+          "drop_minutes": "… within",
+          "max_pause": "Max pause (temperature detection)"
+        },
+        "data_description": {},
+        "description": "Then add rooms."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Fensterwächter",
+        "data": {
+          "open_delay": "Delay after contact opens",
+          "close_delay": "Delay after closing",
+          "temperature_drop": "Temperature drop",
+          "drop_minutes": "… within",
+          "max_pause": "Max pause (temperature detection)"
+        },
+        "data_description": {}
+      }
+    }
+  },
+  "config_subentries": {
+    "raum": {
+      "entry_type": "Room",
+      "initiate_flow": {
+        "user": "Add room"
+      },
+      "step": {
+        "user": {
+          "title": "Add room",
+          "data": {
+            "name": "Name",
+            "climates": "Thermostats and climate devices",
+            "window_sensors": "Window contacts",
+            "temperature_sensor": "Room temperature",
+            "use_temperature": "Also detect by temperature drop"
+          },
+          "data_description": {}
+        },
+        "reconfigure": {
+          "title": "Change room",
+          "data": {
+            "name": "Name",
+            "climates": "Thermostats and climate devices",
+            "window_sensors": "Window contacts",
+            "temperature_sensor": "Room temperature",
+            "use_temperature": "Also detect by temperature drop"
+          },
+          "data_description": {}
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "window_open": {
+        "name": "Window open"
+      }
+    },
+    "switch": {
+      "active": {
+        "name": "Active"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# Optional: Push-Nachricht, wenn der Fensterwächter die Heizung pausiert bzw. fortsetzt.
+# Einfügen: Einstellungen → Automatisierungen → Neu → ⋮ → In YAML bearbeiten.
+alias: "Fensterwächter: Benachrichtigung"
+mode: queued
+triggers:
+  - trigger: event
+    event_type: fensterwaechter_ereignis
+actions:
+  - action: notify.mobile_app_note_12_pro
+    data:
+      title: >
+        {{ '🪟 Fenster offen: ' if trigger.event.data.ereignis == 'geoeffnet' else '✅ Fenster zu: ' }}{{ trigger.event.data.raum }}
+      message: >
+        {% if trigger.event.data.ereignis == 'geoeffnet' %}Heizung pausiert ({{ trigger.event.data.grund }}).
+        {%- else %}Heizung läuft wieder ({{ trigger.event.data.grund }}).{% endif %}

@@ -67,7 +67,7 @@ Handy/Browser ──HTTPS──► VPS (IONOS)  ══ WireGuard-Tunnel ══�
 | `heimserver/adguard/` | Mini-PC | AdGuard Home (nur Heimnetz): `docker-compose.yml` + `install.sh` |
 | `vps/uptime-kuma/` | VPS | Uptime Kuma: überwacht alle Dienste von außen |
 | `heimserver/passwoerter/` | Mini-PC | Vaultwarden: `docker-compose.yml`, `install.sh`, `registrierung.sh` |
-| `heimserver/smarthome/` | Mini-PC | Home Assistant: `docker-compose.yml` + `install.sh`, eigene Integrationen `klimaverbrauch/`, `pvauswertung/`, `miningmonitor/` |
+| `heimserver/smarthome/` | Mini-PC | Home Assistant: `docker-compose.yml` + `install.sh`, eigene Integrationen `klimaverbrauch/`, `pvauswertung/`, `miningmonitor/`, `fensterwaechter/` |
 | `heimserver/startseite/` | Mini-PC | Homepage (nur Heimnetz): `docker-compose.yml` + `install.sh` |
 | `heimserver/tunnel.sh` | Mini-PC | Spielt die WireGuard-Konfiguration ein |
 | `heimserver/backup.sh` | Mini-PC | Nächtliches verschlüsseltes Backup (Fotos, Cloud, Dokumente) auf die Storage Box |
@@ -365,6 +365,7 @@ Eigene Integration im Repo: [`heimserver/smarthome/klimaverbrauch/`](heimserver/
 Stromverbrauch der Klimaanlagen (aktuell, Tag/Monat/Jahr, Kosten, Verbrauch je Gradtag, COP-Schätzung, Verdichtertakte, Abtauen, Eigenstrom, Multisplit).
 Außerdem [`heimserver/smarthome/pvauswertung/`](heimserver/smarthome/pvauswertung/README.md) – PV-Monatsbilanz, Speicher-SOH, String-Vergleich.
 Und [`heimserver/smarthome/miningmonitor/`](heimserver/smarthome/miningmonitor/README.md) – Bitaxe/NerdQAxe: Hashrate, Verbrauch, Blockchance, Hinweise.
+Und [`heimserver/smarthome/fensterwaechter/`](heimserver/smarthome/fensterwaechter/README.md) – Heizung/Klima bei offenem Fenster pausieren (Ersatz für Tado Auto-Assist).
 
 ### 11. Startseite (Homepage) einrichten (optional)
 
