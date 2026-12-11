@@ -1142,6 +1142,7 @@ class Tracker:
             d
             for d in self.data["history"][-FACTOR_DAYS:]
             if d.get("vollstaendig")
+            and d.get("kwh", 0) > 0  # Tage, an denen die Anlagen bewusst aus waren, verfälschen sonst
             and d.get("heizgradtage", 0) + d.get("kuehlgradtage", 0) >= MIN_DEGREE_DAYS
         ]
         degree_days = sum(d["heizgradtage"] + d["kuehlgradtage"] for d in days)
