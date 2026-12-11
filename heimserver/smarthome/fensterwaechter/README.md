@@ -32,9 +32,7 @@ docker restart homeassistant
    - **Fensterkontakte:** falls vorhanden
    - **Raumtemperatur:** X-Sense, sonst die Temperatur des Thermostats
    - **Auch per Temperatursturz erkennen:** an
-3. Optional die Automatisierungen einfügen:
-   - `automation-benachrichtigung.yaml`: Push-Nachricht beim Pausieren und Fortsetzen
-   - `automation-abwesenheit.yaml`: Ersatz für das Tado-Geofencing
+3. Optional `automation-benachrichtigung.yaml` einfügen: Push-Nachricht beim Pausieren und Fortsetzen.
 
 **Je Raum entstehen:**
 - `binary_sensor.fensterwachter_<raum>_fenster_offen`, mit Quelle, Dauer, pausierten Geräten und der letzten Erkennung
