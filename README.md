@@ -327,9 +327,9 @@ Android, iOS) – inklusive automatischem Ausfüllen, 2FA-Codes und Passkeys.
    Master-Passwort und Wiederherstellungscode in einem versiegelten Umschlag aufbewahren.
 6. **Umzug:** *Werkzeuge → Daten importieren*, Ziel „Mein Tresor“.
    - **Aus 1Password:** in der Desktop-App *Datei → Exportieren* → Format `1PUX` → Import-Format „1Password (1pux)“.
-   - **Aus iCloud-Schlüsselbund:** in der Passwörter-App (Mac: *Ablage → Alle Passwörter in Datei exportieren*;
-     iPhone: *Passwörter → … → Daten exportieren*, je nach Version) als CSV exportieren → Import-Format
-     „Safari and macOS (csv)“.
+   - **Aus iCloud-Schlüsselbund:** am einfachsten direkt am iPhone in der Passwörter-App *… → Daten exportieren*
+     und als Ziel die Bitwarden-App wählen – verschlüsselt, ohne Datei. Alternativ am Mac *Ablage → Alle
+     Passwörter in Datei exportieren* (CSV) → Import-Format „Safari and macOS (csv)“.
    Exportdateien sind **unverschlüsselt**: nicht in synchronisierte Ordner legen, nach dem Import löschen und den
    Papierkorb leeren. Dateianhänge und Passkeys kommen in der Regel nicht mit.
 7. In den **Bitwarden-Apps** vor dem Anmelden *Selbst gehostet* wählen und die Server-URL eintragen.
