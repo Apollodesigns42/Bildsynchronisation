@@ -80,7 +80,8 @@ if command -v smartctl >/dev/null 2>&1; then
     detail=""
     [[ -n "$used" ]] && detail+=", $used % abgenutzt"
     [[ "$kind" == Festplatte ]] && grep -q Reallocated_Sector_Ct <<<"$out" && detail+=", keine defekten Sektoren"
-    [[ -n "$hours" ]] && (( hours > 0 )) && detail+=", $(( hours / 24 )) Tage in Betrieb"
+    if [[ -n "$hours" ]] && (( hours >= 48 )); then detail+=", $(( hours / 24 )) Tage in Betrieb"
+    elif [[ -n "$hours" ]] && (( hours > 0 )); then detail+=", $hours Betriebsstunden"; fi
     [[ -n "$temp" ]] && (( temp > 0 )) && detail+=", $temp °C"
     (( ${#problems[@]} == before )) && info "$kind $name: ok$detail"
   done < <(smartctl --scan-open)
