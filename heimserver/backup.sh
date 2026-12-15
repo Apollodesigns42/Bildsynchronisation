@@ -74,10 +74,19 @@ if [[ -f cloud/.env ]]; then
   (
     cd cloud
     set -a; source .env; set +a
-    # Für ein stimmiges Backup wird OpenCloud kurz angehalten (nachts unkritisch).
+    dirs=("$(realpath "$OC_CONFIG_DIR")" "$(realpath "$OC_DATA_DIR")")
+    # 1. Vorab bei laufendem OpenCloud: lädt den Großteil neuer Dateien hoch, auch wenn
+    #    das Stunden dauert (z.B. nach dem Hochladen vieler Fotos).
+    sichern --tag opencloud-vorab "${dirs[@]}" || true
+    # 2. Für ein stimmiges Backup OpenCloud anhalten. Dank Vorab-Lauf ist nur noch der
+    #    Rest seit Schritt 1 zu übertragen – meist wenige Minuten statt stundenlanger Pause.
     trap 'docker start opencloud >/dev/null' EXIT
     docker stop opencloud >/dev/null
-    sichern --tag opencloud "$(realpath "$OC_CONFIG_DIR")" "$(realpath "$OC_DATA_DIR")"
+    sichern --tag opencloud "${dirs[@]}"
+    docker start opencloud >/dev/null
+    trap - EXIT
+    # Der Vorab-Stand wird nicht gebraucht, die Daten stecken im stimmigen Stand.
+    restic forget --tag opencloud-vorab --keep-last 1 >/dev/null || true
   )
 fi
 
