@@ -85,7 +85,10 @@ if [[ -f cloud/.env ]]; then
     dirs=("$(realpath "$OC_CONFIG_DIR")" "$(realpath "$OC_DATA_DIR")")
     # 1. Vorab bei laufendem OpenCloud: lädt den Großteil neuer Dateien hoch, auch wenn
     #    das Stunden dauert (z.B. nach dem Hochladen vieler Fotos).
-    sichern --tag opencloud-vorab "${dirs[@]}" || true
+    #    Dateien, die währenddessen verschwinden (z.B. halbfertige Uploads), sind hier egal:
+    #    restic meldet dann "incomplete metadata" – kein neuer Versuch, Schritt 2 sichert sauber.
+    restic backup "${limit[@]}" --tag opencloud-vorab \
+      --exclude "$(realpath "$OC_DATA_DIR")/storage/users/uploads" "${dirs[@]}" || true
     # 2. Für ein stimmiges Backup OpenCloud anhalten. Dank Vorab-Lauf ist nur noch der
     #    Rest seit Schritt 1 zu übertragen – meist wenige Minuten statt stundenlanger Pause.
     trap 'docker start opencloud >/dev/null' EXIT
