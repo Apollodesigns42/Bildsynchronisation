@@ -50,6 +50,14 @@ case ${1:-run} in
   *) sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
 
+# Nie zwei Läufe gleichzeitig: Dauert ein Backup nach großen Datenmengen länger als
+# bis zur nächsten Nacht, wird der neue Lauf übersprungen statt am Repository zu scheitern.
+exec 9>/run/heimserver-backup.lock
+if ! flock -n 9; then
+  echo "== $(date '+%F %T') Vorheriges Backup läuft noch – dieser Lauf wird übersprungen."
+  exit 0
+fi
+
 echo "== $(date '+%F %T') Backup startet"
 
 # Sperren abgebrochener Läufe entfernen (z.B. nach Neustart oder Verbindungsabbruch).

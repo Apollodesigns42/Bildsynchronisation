@@ -124,7 +124,10 @@ fi
 if [[ -f backup.env ]]; then
   if [[ -f /var/lib/heimserver/backup-ok ]]; then
     age_h=$(( ($(date +%s) - $(cat /var/lib/heimserver/backup-ok)) / 3600 ))
-    if (( age_h > ${BACKUP_MAX_AGE_HOURS:-30} )); then
+    if (( age_h > ${BACKUP_MAX_AGE_HOURS:-30} )) && pgrep -x restic >/dev/null && (( age_h <= 72 )); then
+      # Nach großen Datenmengen dauert ein Lauf länger als eine Nacht – das ist kein Fehler.
+      info "Backup läuft gerade (letztes vollständiges vor $age_h Stunden)"
+    elif (( age_h > ${BACKUP_MAX_AGE_HOURS:-30} )); then
       problem "Letztes erfolgreiches Backup vor $age_h Stunden – Log prüfen: /var/log/heimserver-backup.log"
     else
       info "Backup: zuletzt vor $age_h Stunden erfolgreich"
