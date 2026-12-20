@@ -16,10 +16,18 @@ log() { echo "== $(date '+%F %T') $*"; }
 
 backup_laeuft() { pgrep -x restic >/dev/null || pgrep -f 'heimserver/backup.sh' >/dev/null; }
 
-if backup_laeuft; then
-  log "Backup läuft gerade – Updates fallen diese Woche aus."
-  exit 0
-fi
+# Läuft noch ein Backup (nach großen Datenmengen auch mal länger als eine Nacht),
+# wird gewartet statt die Updates für eine ganze Woche ausfallen zu lassen.
+gewartet=0
+while backup_laeuft; do
+  if (( gewartet >= 20 * 3600 )); then
+    log "Backup läuft seit über 20 Stunden – Updates fallen diesmal aus."
+    exit 0
+  fi
+  (( gewartet == 0 )) && log "Backup läuft gerade – warte, bis es fertig ist."
+  sleep 300
+  (( gewartet += 300 ))
+done
 
 fehler=0
 
