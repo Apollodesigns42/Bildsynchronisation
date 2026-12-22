@@ -1,0 +1,59 @@
+# Lokaler Sprachassistent für Home Assistant (Assist) und Musikzentrale.
+#
+#  - whisper: Spracherkennung (Wyoming-Protokoll), Deutsch
+#  - piper:   Sprachausgabe (Wyoming-Protokoll), deutsche Stimme
+#  - music-assistant: Musik und Internetradio für Voice PE und andere Lautsprecher
+#
+# Quellen: https://github.com/rhasspy/wyoming-faster-whisper, https://github.com/rhasspy/wyoming-piper,
+#          https://www.music-assistant.io/installation/
+# Nichts davon ist von außen erreichbar. Whisper und Piper hören nur auf dem NUC selbst
+# (Home Assistant läuft im Host-Netz und erreicht sie über 127.0.0.1).
+# Konfiguration in .env.
+
+name: sprache
+
+services:
+  whisper:
+    container_name: whisper
+    image: rhasspy/wyoming-whisper:latest
+    restart: always
+    command: --model ${WHISPER_MODEL:-small-int8} --language de
+    ports:
+      - '127.0.0.1:10300:10300'
+    volumes:
+      - ${SPRACHE_DATA_DIR:-./data}/whisper:/data
+    deploy:
+      resources:
+        limits:
+          memory: 1500M
+
+  piper:
+    container_name: piper
+    image: rhasspy/wyoming-piper:latest
+    restart: always
+    command: --voice ${PIPER_VOICE:-de_DE-thorsten-medium}
+    ports:
+      - '127.0.0.1:10200:10200'
+    volumes:
+      - ${SPRACHE_DATA_DIR:-./data}/piper:/data
+    deploy:
+      resources:
+        limits:
+          memory: 500M
+
+  music-assistant:
+    container_name: music-assistant
+    image: ghcr.io/music-assistant/server:latest
+    restart: always
+    # Host-Netz: nötig, damit Music Assistant Lautsprecher im Heimnetz findet und an sie streamt.
+    # Oberfläche: http://<IP des NUC>:8095 (nur Heimnetz, die FritzBox gibt nichts frei)
+    network_mode: host
+    volumes:
+      - ${SPRACHE_DATA_DIR:-./data}/music-assistant:/data
+    environment:
+      LOG_LEVEL: info
+      TZ: Europe/Berlin
+    deploy:
+      resources:
+        limits:
+          memory: 1000M

@@ -145,6 +145,15 @@ if [[ -f smarthome/.env ]]; then
   )
 fi
 
+# --- Music Assistant, falls eingerichtet – nur die Einstellungen (Sprachmodelle lädt der Dienst neu) ---
+if [[ -f sprache/.env ]]; then
+  (
+    cd sprache
+    set -a; source .env; set +a
+    [[ -d "$SPRACHE_DATA_DIR/music-assistant" ]] && sichern --tag music-assistant "$(realpath "$SPRACHE_DATA_DIR/music-assistant")"
+  )
+fi
+
 # --- Startseite (Homepage), falls eingerichtet – nur die Einstellungen ---
 if [[ -f startseite/.env ]]; then
   sichern --tag homepage "$(realpath startseite/config)"

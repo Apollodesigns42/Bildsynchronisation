@@ -367,6 +367,17 @@ Außerdem [`heimserver/smarthome/pvauswertung/`](heimserver/smarthome/pvauswertu
 Und [`heimserver/smarthome/miningmonitor/`](heimserver/smarthome/miningmonitor/README.md) – Bitaxe/NerdQAxe: Hashrate, Verbrauch, Blockchance, Hinweise.
 Und [`heimserver/smarthome/fensterwaechter/`](heimserver/smarthome/fensterwaechter/README.md) – Heizung/Klima bei offenem Fenster pausieren (Ersatz für Tado Auto-Assist).
 
+**Lokaler Sprachassistent und Musik** (`heimserver/sprache/`): Whisper (Spracherkennung, Deutsch), Piper (Sprachausgabe)
+und Music Assistant (Musik, Internetradio) für die Home Assistant Voice Preview Edition – alles lokal, ohne Cloud.
+```bash
+cd bildsynchronisation/heimserver/sprache
+./install.sh
+```
+Danach in Home Assistant *Integration hinzufügen → „Wyoming-Protokoll“* zweimal (127.0.0.1, Port 10300 bzw. 10200),
+dann *Einstellungen → Sprachassistenten → Assistent hinzufügen*: Sprache Deutsch, Spracherkennung „faster-whisper“,
+Sprachausgabe „piper“. Music Assistant: `http://<IP des NUC>:8095` einrichten, dann die Integration „Music Assistant“.
+Braucht zusammen etwa 1–2 GB Arbeitsspeicher.
+
 ### 11. Startseite (Homepage) einrichten (optional)
 
 Eine Übersichtsseite mit Links zu allen Diensten, grüner/roter Statusanzeige sowie Auslastung von Prozessor,
