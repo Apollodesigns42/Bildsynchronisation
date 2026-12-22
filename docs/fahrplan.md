@@ -25,7 +25,7 @@ täglicher Check laufen. Videos werden über den Prozessor umgewandelt (AMD-Besc
 | 16 | **AdGuard stabilisieren**: Ratenbegrenzung 0, parallele Anfragen, optimistisches Caching (✓ erledigt) – beobachten. ✓ NUC hängt jetzt per Kabel (1 Gbit/s) direkt an der FritzBox. Noch offen: zweite AdGuard-Instanz auf dem **Lenovo M720q** (zusammen mit Jellyfin, s. 18) mit adguardhome-sync; FritzBox-DNS dann NUC + M720q statt Quad9 | mit 18 | M720q | ~1 Std. |
 | 17 | **Burgenkampf: Impressum und Datenschutzerklärung** unter `burgenkampf.app/impressum` und `/datenschutz` (Caddy liefert die Seiten aus, Rest weiter an den Spielserver) und **Link im Spiel** (Menü/Fußzeile) | offen | Angaben zum Spiel: Konten/Anmeldung? gespeicherte Daten (Spielstände, Bestenliste, Chat) und Dauer? Cookies/lokaler Speicher? externe Dienste (Schriften, Analytics, Werbung, Zahlungen, Login)? Zugriff auf den Spiel-Code für den Link? | ~30 Min. |
 | 18 | **Jellyfin auf Lenovo M720q** (i5-8400T/9400T, Quick Sync) mit externer 3,5-Zoll-USB-Platte (8–16 TB, Filme ohne Backup); Grundsicherung wie NUC, Zugang über Domain, Check und Startseite | wenn Gerät und Platte da sind | M720q + USB-Platte | ~2 Std. |
-| 19 | **Automatische Updates nachholen**: `git pull`, dann `sudo ./auto-update.sh` (ggf. `ohne-neustart`); Ursache: Update am 16.12. wegen des langen Backups ausgesetzt – künftig wartet das Skript auf das Backup | bald | – | ~10 Min. |
+| 19 | ✓ **Automatische Updates nachgeholt** (am 16.12. wegen langem Backup ausgesetzt; Skript wartet jetzt auf das Backup) | erledigt | – | – |
 | 11 | ✓ **MEGA gekündigt**, Google Fotos/iCloud aufgeräumt | erledigt | – | – |
 
 Während der großen Importe (5, 6) den Arbeitsspeicher mit `free -h` beobachten. Steigt der Swap dauerhaft über
