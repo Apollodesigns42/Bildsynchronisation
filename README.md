@@ -726,6 +726,15 @@ printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automa
   > /etc/apt/apt.conf.d/52-neustart
 ```
 
+Standardmäßig kommen so nur **Sicherheitsupdates**. Damit auch alle übrigen Updates (inkl. Caddy- und
+Docker-Paketquellen) automatisch eingespielt werden, und die Uptime-Kuma-Container wöchentlich aktualisiert:
+
+```bash
+printf 'Unattended-Upgrade::Origins-Pattern { "origin=*"; };\n' > /etc/apt/apt.conf.d/51-alle-updates
+unattended-upgrade --dry-run -d 2>&1 | grep -iE "allowed origins|Pakete|packages" | head   # Probe, ändert nichts
+(crontab -l; echo '0 5 * * 4 cd /opt/bildsynchronisation/vps/uptime-kuma && docker compose pull -q && docker compose up -d && docker image prune -f >/dev/null') | crontab -
+```
+
 ### Täglicher Check auf dem VPS
 
 `vps/check.sh` prüft auf dem VPS Speicher, Arbeitsspeicher, Caddy, Burgenkampf, Uptime Kuma, den Tunnel und die
