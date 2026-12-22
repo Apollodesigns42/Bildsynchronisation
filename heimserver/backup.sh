@@ -150,7 +150,9 @@ if [[ -f sprache/.env ]]; then
   (
     cd sprache
     set -a; source .env; set +a
-    [[ -d "$SPRACHE_DATA_DIR/music-assistant" ]] && sichern --tag music-assistant "$(realpath "$SPRACHE_DATA_DIR/music-assistant")"
+    if [[ -d "$SPRACHE_DATA_DIR/music-assistant" ]]; then
+      sichern --tag music-assistant "$(realpath "$SPRACHE_DATA_DIR/music-assistant")"
+    fi
   )
 fi
 
