@@ -239,6 +239,13 @@ for u in "${urls[@]}"; do
   fi
 done
 
+# --- 7. Weitere Geräte im Heimnetz (z.B. Medienserver) -----------------------------
+for u in ${LAN_URLS:-}; do
+  code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$u")
+  if [[ $code =~ ^[23] ]]; then info "Im Heimnetz erreichbar: $u"
+  else problem "Im Heimnetz nicht erreichbar: $u (HTTP ${code:-keine Antwort}) – Gerät läuft?"; fi
+done
+
 # --- Bericht -----------------------------------------------------------------------
 report=""
 if (( ${#problems[@]} )); then

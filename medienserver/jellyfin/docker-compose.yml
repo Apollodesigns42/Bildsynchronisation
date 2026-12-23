@@ -1,0 +1,30 @@
+# Jellyfin – eigene Filme, Serien und Musik streamen (Fernseher, Handy, Browser).
+#
+# Videos werden bei Bedarf mit Intel Quick Sync (Grafikeinheit des i5-8400T) umgewandelt.
+# Nur im Heimnetz erreichbar: http://<IP des M720q>:8096. Die Platte ist schreibgeschützt eingebunden,
+# Jellyfin kann also keine Filme löschen oder verändern.
+# Konfiguration in .env (von install.sh angelegt).
+
+name: jellyfin
+
+services:
+  jellyfin:
+    container_name: jellyfin
+    image: docker.io/jellyfin/jellyfin:latest
+    restart: always
+    user: ${JELLYFIN_UID:-1000}:${JELLYFIN_GID:-1000}
+    group_add:
+      # Gruppe „render“ des Systems: Zugriff auf die Grafikeinheit (Quick Sync)
+      - '${RENDER_GID}'
+    devices:
+      - /dev/dri:/dev/dri
+    ports:
+      - '8096:8096'
+      # Automatisches Finden durch die Jellyfin-Apps im Heimnetz
+      - '7359:7359/udp'
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - ${MEDIEN_DIR:-/mnt/medien}:/media:ro
+    environment:
+      TZ: Europe/Berlin

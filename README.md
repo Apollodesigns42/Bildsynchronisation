@@ -431,6 +431,135 @@ Unter *Administration → Einstellungen*:
 4. **Speichervorlage** (optional): aktivieren, damit die Dateien nach Datum abgelegt werden, z.B.
    `{{y}}/{{y}}-{{MM}}/{{filename}}`. So bleibt die Ordnerstruktur auch ohne Immich verständlich.
 
+## Medienserver (Lenovo M720q): Jellyfin und zweiter AdGuard
+
+Eigene Filme, Serien und Musik mit **Jellyfin** auf einer externen USB-Platte (WD Elements 20 TB), Umwandlung bei
+Bedarf mit **Intel Quick Sync**. Dazu ein **zweiter AdGuard**, der die Einstellungen vom NUC übernimmt – fällt einer
+aus, filtert der andere weiter. Alles nur im Heimnetz. Skripte in `medienserver/`.
+Die Filme werden **nicht** gesichert (zu groß für die Storage Box) – Originale/Quellen also aufheben.
+
+### 1. Ubuntu installieren
+
+1. USB-Stick mit **Ubuntu Server 26.04 LTS** erstellen ([Download](https://ubuntu.com/download/server), am PC z.B. mit
+   [Rufus](https://rufus.ie) oder balenaEtcher).
+2. M720q per **LAN-Kabel** an die FritzBox, Bildschirm (HDMI/DisplayPort) und Tastatur anschließen.
+   Die USB-Platte noch **nicht** anstecken.
+3. **BIOS** (beim Einschalten **F1**): *Power → After Power Loss →* **Power On**. Mit F10 speichern.
+   Vom Stick starten: beim Einschalten **F12** → USB-Stick.
+4. Installation: Sprache Deutsch, Tastatur Deutsch, Netzwerk automatisch (DHCP).
+   - Speicher: *Gesamte Festplatte verwenden*, Haken bei **„Als LVM-Gruppe einrichten“ entfernen**
+     (sonst nutzt Ubuntu nur einen Teil der SSD).
+   - Name des Servers: **`medienserver`**, Benutzer **`florian`** (Passwort in den Passwortmanager).
+   - **„OpenSSH-Server installieren“ ankreuzen**. Keine weiteren Pakete („Snaps“) auswählen.
+5. Nach dem Neustart Stick abziehen. **FritzBox** → *Heimnetz → Netzwerk →* „medienserver“ bearbeiten →
+   **„Immer die gleiche IPv4-Adresse zuweisen“**.
+
+### 2. Grundeinrichtung
+
+Vom PC aus per SSH (`ssh florian@<IP des M720q>`). Zuerst den eigenen SSH-Schlüssel hinterlegen (PowerShell am PC):
+
+```powershell
+type $env:USERPROFILE\.ssh\id_ed25519.pub | ssh florian@<IP des M720q> "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"
+```
+
+Dann auf dem M720q (Repository wie auf dem NUC klonen, gleicher Branch):
+
+```bash
+git clone https://github.com/apollodesigns42/bildsynchronisation.git ~/bildsynchronisation
+cd ~/bildsynchronisation && git checkout <Branch wie auf dem NUC>   # auf dem NUC: git branch
+cd medienserver
+sudo ./einrichten.sh          # Pakete, Docker, SSH nur mit Schlüssel, Updates (Do 5:30), täglicher Check
+exit                          # ab- und wieder anmelden (Docker-Gruppe)
+```
+
+Den täglichen Check mit denselben Mail-Daten wie auf dem NUC einrichten:
+
+```bash
+cd ~/bildsynchronisation/medienserver
+scp florian@192.168.178.23:bildsynchronisation/heimserver/check.env check.env
+chmod 600 check.env
+sudo ./check.sh test && sudo ./check.sh zeigen
+```
+
+### 3. USB-Platte einrichten
+
+Platte an einen USB-3-Port hinten anstecken und einschalten. **Achtung: löscht alles auf der Platte** – bei einer neuen ist
+nur WD-Werbesoftware drauf.
+
+```bash
+sudo ./platte-einrichten.sh      # zeigt die Platte an, fragt nach „JA“, hängt sie unter /mnt/medien ein
+sudo ./freigabe-einrichten.sh    # Netzwerkfreigabe „Medien“ für den Windows-PC, legt ein Passwort fest
+```
+
+Am PC im Explorer `\\<IP des M720q>\Medien` öffnen (oder als Netzlaufwerk verbinden) und Filme hineinkopieren:
+
+```
+Filme/Der Pate (1972)/Der Pate (1972).mkv
+Serien/Dark (2017)/Staffel 01/Dark S01E01.mkv
+Musik/Künstler/Album/01 Titel.flac
+```
+
+Mit Titel und Jahr im Namen findet Jellyfin Cover, Beschreibung und Besetzung automatisch.
+
+### 4. Jellyfin
+
+```bash
+cd jellyfin && ./install.sh      # prüft auch, ob Quick Sync verfügbar ist
+```
+
+`http://<IP des M720q>:8096` öffnen:
+1. Assistent: Sprache **Deutsch**, Administrator anlegen (Passwortmanager).
+2. **Medienbibliotheken**: *Filme* → Ordner `/media/Filme`, *Serien* → `/media/Serien`, *Musik* → `/media/Musik`.
+   Metadaten-Sprache **Deutsch**, Land **Deutschland**.
+3. *Dashboard → Wiedergabe → Transkodierung*:
+   - Hardwarebeschleunigung: **Intel QuickSync (QSV)**, Gerät `/dev/dri/renderD128`
+   - Hardware-Dekodierung für **H264, HEVC, MPEG2, VC1, VP8, VP9, HEVC 10bit, VP9 10bit** aktivieren
+   - **Hardware-Kodierung aktivieren** an, **„Intel Low-Power-Encoder“ aus** (nicht nötig für diese Prozessor-Generation)
+   - **Tone-Mapping** aktivieren (HDR-Filme auf normalen Bildschirmen)
+4. *Dashboard → Benutzer*: eigene Konten für Sophia und die Kinder (ggf. mit Altersfreigabe).
+5. Apps: **Jellyfin** im Play Store / auf dem Android-TV „Wohnzimmer“ / iPhone. Im Heimnetz wird der Server meist
+   automatisch gefunden.
+
+Ob Quick Sync arbeitet: Einen Film im Browser mit niedriger Qualität (z.B. 720p) abspielen, dann
+*Dashboard → Aktivität* – dort steht „Transcodierung (Hardware)“; die Prozessorlast bleibt niedrig.
+
+### 5. Zweiter AdGuard
+
+```bash
+cd ~/bildsynchronisation/heimserver/adguard && ./install.sh     # derselbe AdGuard wie auf dem NUC
+```
+
+Einrichtungsassistent `http://<IP des M720q>:3000` wie auf dem NUC (Port 80/53 lassen), **Benutzer und Passwort
+beliebig** (Passwortmanager). Dann den Abgleich einrichten – er übernimmt alle 10 Minuten Filterlisten, Freigaben,
+Upstream-DNS usw. vom NUC:
+
+```bash
+cd ~/bildsynchronisation/medienserver/adguard-sync && ./install.sh    # fragt die beiden AdGuard-Zugänge ab
+```
+
+Einstellungen **immer auf dem NUC** ändern – die Kopie wird beim Abgleich überschrieben.
+
+**FritzBox** → *Internet → Zugangsdaten → DNS-Server* – den Rückfall von Quad9 auf den M720q umstellen:
+
+| | Bevorzugt | Alternativ |
+|---|---|---|
+| DNSv4 | `192.168.178.23` (NUC) | IPv4 des M720q |
+| DNSv6 | `fd…` des NUC | `fd…` des M720q (zeigt `install.sh`) |
+
+Damit filtert das Heimnetz auch weiter, wenn der NUC neu startet – und die FritzBox bleibt nicht mehr auf einem
+ungefilterten DNS hängen.
+
+### 6. Überwachung vom NUC aus
+
+Auf dem NUC in `heimserver/check.env` eintragen, dann meldet der NUC-Check, wenn der M720q ausfällt:
+
+```
+LAN_URLS="http://<IP des M720q>:8096/health"
+```
+
+Auf der Startseite (NUC) lassen sich Jellyfin und der zweite AdGuard in `heimserver/startseite/config/services.yaml`
+von Hand ergänzen.
+
 ## Überwachung von außen (Uptime Kuma auf dem VPS)
 
 Der tägliche Check auf dem Mini-PC meldet Probleme per Mail – fällt der Mini-PC aber ganz aus (Strom, Internet,

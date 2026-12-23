@@ -1,0 +1,23 @@
+# Gleicht die Einstellungen des AdGuard auf dem NUC (Original) alle 10 Minuten auf den AdGuard
+# auf diesem M720q (Kopie) ab: Filterlisten, Freigaben, eigene Regeln, Upstream-DNS, Clients.
+# Änderungen also immer auf dem NUC machen – auf der Kopie werden sie beim nächsten Abgleich überschrieben.
+# Quelle: https://github.com/bakito/adguardhome-sync
+# Zugangsdaten in .env (von install.sh angelegt, nur für root/den Benutzer lesbar).
+
+name: adguard-sync
+
+services:
+  adguard-sync:
+    container_name: adguard-sync
+    image: ghcr.io/bakito/adguardhome-sync:latest
+    restart: always
+    command: run
+    env_file: .env
+    environment:
+      CRON: '*/10 * * * *'
+      RUN_ON_START: 'true'
+      # Keine eigene Weboberfläche
+      API_PORT: '0'
+      # DHCP macht die FritzBox – nicht abgleichen
+      FEATURES_DHCP_SERVER_CONFIG: 'false'
+      FEATURES_DHCP_STATIC_LEASES: 'false'
