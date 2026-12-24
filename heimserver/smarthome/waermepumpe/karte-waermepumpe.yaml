@@ -1,0 +1,63 @@
+# Dashboard-Karte für die LG-Wärmepumpe (ThinQ).
+# Einfügen: Dashboard → Stift → „+ Karte hinzufügen“ → ganz unten „Manuell“ → alles ersetzen → Speichern.
+# Tipp: eigenes Dashboard „Heizung“ anlegen (Einstellungen → Dashboards → Dashboard hinzufügen).
+#
+# VORHER ANPASSEN:  sensor.DEIN_AUSSENSENSOR – derselbe Außensensor wie in der Klima-Karte.
+# Heißen die Entitäten der Wärmepumpe anders: Karte im visuellen Editor öffnen und aus der Liste wählen.
+#
+# Lesehilfe:
+#  - Vorlauf − Rücklauf (Spreizung) liegt im Heizbetrieb meist bei 3–7 K. Fast 0 K über Stunden:
+#    Wärmepumpe steht, nur die Umwälzpumpe läuft.
+#  - Springt der Vorlauf im Abstand von Minuten auf und ab, taktet die Wärmepumpe (zu viele Starts).
+#  - Heizkurve: Ist es drinnen dauerhaft zu warm, kann der Vorlauf niedriger – das spart am meisten.
+#    Pro Kelvin weniger Vorlauf sinkt der Verbrauch um etwa 2–3 %.
+type: vertical-stack
+cards:
+  - type: thermostat
+    entity: climate.luft_wasser_warmepumpe
+    name: Heizung
+  - type: entities
+    title: Wärmepumpe
+    show_header_toggle: false
+    entities:
+      - entity: sensor.luft_wasser_warmepumpe_innentemperatur
+        name: Raum (Fernbedienung)
+      - entity: sensor.luft_wasser_warmepumpe_vorlauftemperatur
+        name: Vorlauf
+      - entity: sensor.luft_wasser_warmepumpe_rucklauftemperatur
+        name: Rücklauf
+      - type: attribute
+        entity: water_heater.luft_wasser_warmepumpe
+        attribute: current_temperature
+        name: Warmwasser
+        suffix: °C
+      - entity: switch.luft_wasser_warmepumpe_wasser_aufheizen
+        name: Warmwasser jetzt aufheizen
+      - entity: sensor.DEIN_AUSSENSENSOR
+        name: Außen
+  - type: history-graph
+    title: Letzte 48 Stunden
+    hours_to_show: 48
+    entities:
+      - entity: sensor.luft_wasser_warmepumpe_vorlauftemperatur
+        name: Vorlauf
+      - entity: sensor.luft_wasser_warmepumpe_rucklauftemperatur
+        name: Rücklauf
+      - entity: sensor.luft_wasser_warmepumpe_innentemperatur
+        name: Raum
+      - entity: sensor.DEIN_AUSSENSENSOR
+        name: Außen
+  - type: statistics-graph
+    title: Heizkurve im Alltag – Tagesmittel, 30 Tage
+    chart_type: line
+    period: day
+    days_to_show: 30
+    stat_types:
+      - mean
+    entities:
+      - entity: sensor.luft_wasser_warmepumpe_vorlauftemperatur
+        name: Vorlauf
+      - entity: sensor.luft_wasser_warmepumpe_innentemperatur
+        name: Raum
+      - entity: sensor.DEIN_AUSSENSENSOR
+        name: Außen

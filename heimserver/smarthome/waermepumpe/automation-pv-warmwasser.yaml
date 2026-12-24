@@ -1,0 +1,58 @@
+# Warmwasser mit PV-Überschuss: Speist die Anlage länger ins Netz ein und ist der Akku voll,
+# wird das Warmwasser einmal am Tag sofort aufgeheizt („Wasser aufheizen“ der LG-Wärmepumpe).
+# Die Wärmepumpe beendet das Aufheizen selbst, sobald der Speicher seine Solltemperatur erreicht.
+#
+# Einfügen: Einstellungen → Automatisierungen → Erstellen → Neue Automation → ⋮ → In YAML bearbeiten
+# → alles ersetzen → Speichern.
+#
+# VORHER ANPASSEN (Entitäts-IDs: Einstellungen → Geräte & Dienste → Entitäten → suchen):
+#   sensor.DEIN_NETZSENSOR  – Enpal-Netzleistung („PowerSensor: Power AC Total Calculated“,
+#                             derselbe wie in Klima-Verbrauch). Bei dir: positiv = Einspeisung.
+#   sensor.DEIN_AKKU_SOC    – Ladestand des Enpal-Akkus in %
+#   Steht die Netzleistung in kW statt W: 2000 → 2 ändern.
+alias: "Wärmepumpe: Warmwasser mit PV-Überschuss"
+description: >-
+  Heizt das Warmwasser einmal täglich auf, wenn ≥ 2 kW eingespeist werden und der Akku voll ist.
+mode: single
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.DEIN_NETZSENSOR
+    above: 2000
+    for:
+      minutes: 10
+conditions:
+  # Nur tagsüber (Sonne)
+  - condition: time
+    after: "10:00:00"
+    before: "17:00:00"
+  # Akku zuerst: erst wenn er (fast) voll ist, wäre der Strom sonst eingespeist worden
+  - condition: numeric_state
+    entity_id: sensor.DEIN_AKKU_SOC
+    above: 95
+  # Wärmepumpe an, Aufheizen läuft nicht schon
+  - condition: state
+    entity_id: switch.luft_wasser_warmepumpe_power
+    state: "on"
+  - condition: state
+    entity_id: switch.luft_wasser_warmepumpe_wasser_aufheizen
+    state: "off"
+  # Speicher ist nicht ohnehin schon heiß
+  - condition: numeric_state
+    entity_id: water_heater.luft_wasser_warmepumpe
+    attribute: current_temperature
+    below: 52
+  # Höchstens einmal am Tag
+  - condition: template
+    value_template: >
+      {{ this.attributes.last_triggered is none
+         or as_local(this.attributes.last_triggered).date() != now().date() }}
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.luft_wasser_warmepumpe_wasser_aufheizen
+  - action: notify.mobile_app_note_12_pro
+    data:
+      title: "☀️ Warmwasser mit Solarstrom"
+      message: >-
+        Speicher wird aufgeheizt (jetzt {{ state_attr('water_heater.luft_wasser_warmepumpe', 'current_temperature') }} °C,
+        Einspeisung {{ states('sensor.DEIN_NETZSENSOR') }} W, Akku {{ states('sensor.DEIN_AKKU_SOC') }} %).
