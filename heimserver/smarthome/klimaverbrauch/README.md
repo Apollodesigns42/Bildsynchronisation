@@ -44,6 +44,28 @@ Bei einer Multisplit-Anlage meldet **jedes laufende Innengerät den Verbrauch de
 
 Beim Wechsel, welches Gerät gerade läuft, kann ein angefangener 0,25-kWh-Schritt einmal zu viel oder zu wenig zählen. Über einen Monat fällt das kaum ins Gewicht. Genau wird es nur mit einem eigenen Zwischenstecker oder Zähler in der Zuleitung des Außengeräts.
 
+### Mit eingerichtetem Außengerät (Smart M-Air ab 2026.12.2)
+
+Smart M-Air kann das Außengerät als eigenes Gerät führen, mit **einem** Zähler „Energy Usage Total“ und **einem**
+„Operating Current“. Die gleichen Sensoren an den Innengeräten werden dann ausgeblendet. Klima-Verbrauch (ab 1.8)
+nutzt in dem Fall die Werte des Außengeräts:
+
+- **Verbrauch** wird genau einmal gezählt und auf die gerade laufenden Innengeräte verteilt. Kommt ein Schritt
+  kurz nach dem Ausschalten (Nachlauf), geht er an die zuletzt gelaufenen Geräte.
+- **Leistung und Verdichterstarts** kommen aus dem Betriebsstrom des Außengeräts.
+- **Abtauen:** Den Sensor „Defrosting“ des Außengeräts unter *Konfigurieren* als **Abtau-Sensor** eintragen.
+
+**Umstellen** – bisherige Werte (Tage, Monate, Jahr, Langzeit) bleiben erhalten:
+1. Klima-Verbrauch auf 1.8 aktualisieren und Home Assistant neu starten.
+2. In Smart M-Air das Außengerät einrichten (*Geräte & Dienste* → als gefunden angeboten, oder von Hand).
+3. *Klima-Verbrauch → Konfigurieren*: **Außengerät: Energiezähler** = „Energy Usage Total“ des Außengeräts,
+   **Außengerät: Betriebsstrom** = „Operating Current“ des Außengeräts, **Abtau-Sensor** = „Defrosting“.
+   Klima-Verbrauch setzt auf dem neuen Zähler neu auf; dass er bei 0 beginnt, ist kein Problem.
+4. Optional für das Energie-Dashboard: den alten Zählerstand mit `mitsubishi_wf_rac.set_energy_total` auf das
+   Außengerät übertragen und dort den Zähler des Außengeräts statt der Innengeräte eintragen.
+
+Die Energiezähler bei den einzelnen Klimaanlagen werden dann nicht mehr gebraucht und ignoriert.
+
 ## Raumtemperatur
 
 Die Klimaanlage misst die Temperatur oben an der Wand, in der angesaugten Luft. Beim Heizen ist es dort deutlich wärmer als auf Sitz- oder Betthöhe, je nach Heizleistung 3 bis 7 Grad. Die Regelung gleicht das intern aus, die Anzeige aber nicht. Deshalb kann pro Klimaanlage ein **Raumtemperatur-Sensor** eingetragen werden, z. B. der X-Sense im Raum. Er wird verwendet:

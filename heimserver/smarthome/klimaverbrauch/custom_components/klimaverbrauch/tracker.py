@@ -36,6 +36,8 @@ from .const import (
     CONF_PRICE,
     CONF_PUMP,
     CONF_ROOM_TEMP,
+    CONF_SYSTEM_CURRENT,
+    CONF_SYSTEM_ENERGY,
     CONF_VOLTAGE,
     COP_DELTA_AUSSEN,
     COP_DELTA_INNEN,
@@ -144,7 +146,12 @@ class Tracker:
         self.cool_base: float = float(opts.get(CONF_COOL_BASE, DEFAULT_COOL_BASE))
         self.voltage: float = float(opts.get(CONF_VOLTAGE, DEFAULT_VOLTAGE))
         self.power_factor: float = float(opts.get(CONF_POWER_FACTOR, DEFAULT_POWER_FACTOR))
-        self.multisplit: bool = bool(opts.get(CONF_MULTISPLIT, False))
+        # Zähler und Betriebsstrom des Außengeräts (Multisplit): ersetzen die Werte der Innengeräte
+        self.system_energy: str | None = opts.get(CONF_SYSTEM_ENERGY) or None
+        self.system_current: str | None = opts.get(CONF_SYSTEM_CURRENT) or None
+        self.multisplit: bool = bool(
+            opts.get(CONF_MULTISPLIT, False) or self.system_energy or self.system_current
+        )
         self.indoor_temp: float = float(opts.get(CONF_INDOOR_TEMP, DEFAULT_INDOOR_TEMP))
         self.grid_entity: str | None = opts.get(CONF_GRID) or None
         self.defrost_entity: str | None = opts.get(CONF_DEFROST) or None
@@ -156,8 +163,8 @@ class Tracker:
         self.units: dict[str, dict[str, Any]] = {
             sid: {
                 "name": sub.title,
-                "energy": sub.data[CONF_ENERGY],
-                "current": sub.data.get(CONF_CURRENT) or None,
+                "energy": None if self.system_energy else (sub.data.get(CONF_ENERGY) or None),
+                "current": None if self.system_current else (sub.data.get(CONF_CURRENT) or None),
                 "climate": sub.data.get(CONF_CLIMATE) or None,
                 "room": sub.data.get(CONF_ROOM_TEMP) or None,
                 "pump": sub.data.get(CONF_PUMP) or None,
@@ -194,6 +201,7 @@ class Tracker:
             "pumps": stored.get("pumps") or {},
             "since": stored.get("since"),
             "totals": stored.get("totals"),
+            "system": {"last": None, "last_running": [], **(stored.get("system") or {})},
         }
         self._pump_starts: dict[str, list[float]] = {}
         if self.data["totals"] is None:
@@ -222,6 +230,13 @@ class Tracker:
             key: {**_empty_compressor(), **self.data["compressor"].get(key, {})}
             for key in self.compressor_systems()
         }
+        # Beim Wechsel zwischen Zähler der Innengeräte und Zähler des Außengeräts neu aufsetzen,
+        # damit der unbeobachtete Zeitraum nicht nachträglich gezählt wird.
+        if self.system_energy:
+            for unit in self.data["units"].values():
+                unit["last"] = None
+        else:
+            self.data["system"]["last"] = None
         # Nach einem Neustart keine Lücke hochrechnen.
         self.data["outdoor"]["last_ts"] = None
         self.data["solar"]["last_ts"] = None
@@ -235,6 +250,8 @@ class Tracker:
     @callback
     def async_start(self) -> None:
         for sid, unit in self.units.items():
+            if not unit["energy"]:
+                continue
             self._unsubs.append(
                 async_track_state_change_event(
                     self.hass, [unit["energy"]], self._energy_handler(sid)
@@ -244,8 +261,19 @@ class Tracker:
             value = _float(self.hass.states.get(unit["energy"]))
             if value is not None and self.data["units"][sid]["last"] is None:
                 self.data["units"][sid]["last"] = value
+        if self.system_energy:
+            self._unsubs.append(
+                async_track_state_change_event(
+                    self.hass, [self.system_energy], self._on_system_energy
+                )
+            )
+            value = _float(self.hass.states.get(self.system_energy))
+            if value is not None and self.data["system"]["last"] is None:
+                self.data["system"]["last"] = value
 
         watched = [u["current"] for u in self.units.values() if u["current"]]
+        if self.system_current:
+            watched.append(self.system_current)
         watched += [u["climate"] for u in self.units.values() if u["climate"]]
         watched += [u["room"] for u in self.units.values() if u["room"]]
         if self.defrost_entity:
@@ -544,6 +572,8 @@ class Tracker:
 
     def compressor_systems(self) -> dict[str, list[str]]:
         """Außengeräte mit Betriebsstrom-Sensor: bei Multisplit eins für alle."""
+        if self.system_current:
+            return {GESAMT: list(self.units)}
         with_current = [sid for sid, u in self.units.items() if u["current"]]
         if not with_current:
             return {}
@@ -556,7 +586,7 @@ class Tracker:
         changed = False
         ts = now.timestamp()
         for key, sids in self.compressor_systems().items():
-            amps = [a for a in (self._amps(sid) for sid in sids) if a is not None]
+            amps = self._system_amps(sids)
             if not amps:
                 continue
             on = max(amps) > COMPRESSOR_MIN_AMPS
@@ -714,6 +744,38 @@ class Tracker:
         self._book(delta, {r: share for r in running})
 
     @callback
+    def _on_system_energy(self, event: Event[EventStateChangedData]) -> None:
+        self._rollover(dt_util.now())
+        self._take_system_energy(_float(event.data["new_state"]))
+        self._notify()
+        self._save()
+
+    @callback
+    def _take_system_energy(self, value: float | None) -> None:
+        """Zähler des Außengeräts: einmal zählen, auf die laufenden Innengeräte verteilen."""
+        if value is None:
+            return
+        system = self.data["system"]
+        last = system["last"]
+        system["last"] = value
+        if last is None or value < last:
+            # Erster Wert oder Zähler neu (Außengerät eingerichtet/zurückgesetzt): nur neu aufsetzen.
+            return
+        delta = value - last
+        if delta <= 0 or delta > MAX_STEP_KWH:
+            return
+        running = self._running_units()
+        if running:
+            system["last_running"] = running
+        else:
+            # Nachlauf nach dem Ausschalten: den zuletzt laufenden Geräten zuordnen.
+            running = [sid for sid in system["last_running"] if sid in self.units] or list(self.units)
+        if not running:
+            return
+        share = 1.0 / len(running)
+        self._book(delta, {r: share for r in running})
+
+    @callback
     def _book(self, delta: float, shares: dict[str, float]) -> None:
         units = self.data["units"]
         for sid, share in shares.items():
@@ -817,6 +879,13 @@ class Tracker:
         entity = self.units[sid]["current"]
         return _float(self.hass.states.get(entity)) if entity else None
 
+    def _system_amps(self, sids: list[str] | None = None) -> list[float]:
+        """Bekannte Betriebsströme: der des Außengeräts oder die der Innengeräte."""
+        if self.system_current:
+            value = _float(self.hass.states.get(self.system_current))
+            return [] if value is None else [value]
+        return [a for a in (self._amps(sid) for sid in (sids or self.units)) if a is not None]
+
     def total_power(self) -> float | None:
         if not self.multisplit:
             values = [self.power(sid) for sid in self.units if self.units[sid]["current"]]
@@ -824,7 +893,7 @@ class Tracker:
             return round(sum(values), 1) if values else None
         # Multisplit: Der Strom gehört zum Außengerät und ist auf allen
         # Innengeräten gleich – nur einmal zählen.
-        amps = [a for a in (self._amps(sid) for sid in self.units) if a is not None]
+        amps = self._system_amps()
         if not amps:
             return None
         return round(max(0.0, max(amps) * self.voltage * self.power_factor), 1)
@@ -845,7 +914,7 @@ class Tracker:
 
     @property
     def has_power(self) -> bool:
-        return any(u["current"] for u in self.units.values())
+        return bool(self.system_current) or any(u["current"] for u in self.units.values())
 
     def unit_has_power(self, sid: str) -> bool:
         if self.multisplit:

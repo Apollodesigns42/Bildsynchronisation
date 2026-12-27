@@ -17,7 +17,9 @@
           "house_sensor": "House consumption (W)",
           "pv_sensor": "PV production (W)",
           "feed_in": "Feed-in tariff",
-          "defrost_sensor": "Defrost sensor"
+          "defrost_sensor": "Defrost sensor",
+          "system_energy_sensor": "Outdoor unit: energy meter (kWh)",
+          "system_current_sensor": "Outdoor unit: operating current (A)"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -33,7 +35,9 @@
           "house_sensor": "Total house consumption. Alternatively provide PV production.",
           "pv_sensor": "Only needed without a house consumption sensor.",
           "feed_in": "For savings: own power saves price minus feed-in tariff.",
-          "defrost_sensor": "Optional. Without it, defrosting is detected from the climate entities (hvac_action \"defrosting\")."
+          "defrost_sensor": "Optional. Without it, defrosting is detected from the climate entities (hvac_action \"defrosting\").",
+          "system_energy_sensor": "Optional, for multi-split with an outdoor unit (e.g. Smart M-Air 2026.12.2 or later): its \"Energy Usage Total\". Replaces the meters of the indoor units; consumption is counted once and split among running units.",
+          "system_current_sensor": "Optional: \"Operating Current\" of the outdoor unit. Replaces the indoor units' current for power and compressor starts."
         },
         "description": "Add your air conditioners afterwards via \"Add air conditioner\"."
       }
@@ -60,7 +64,9 @@
           "house_sensor": "House consumption (W)",
           "pv_sensor": "PV production (W)",
           "feed_in": "Feed-in tariff",
-          "defrost_sensor": "Defrost sensor"
+          "defrost_sensor": "Defrost sensor",
+          "system_energy_sensor": "Outdoor unit: energy meter (kWh)",
+          "system_current_sensor": "Outdoor unit: operating current (A)"
         },
         "data_description": {
           "outdoor_sensor": "Optional. Used for daily mean, degree days and consumption per degree day.",
@@ -76,7 +82,9 @@
           "house_sensor": "Total house consumption. Alternatively provide PV production.",
           "pv_sensor": "Only needed without a house consumption sensor.",
           "feed_in": "For savings: own power saves price minus feed-in tariff.",
-          "defrost_sensor": "Optional. Without it, defrosting is detected from the climate entities (hvac_action \"defrosting\")."
+          "defrost_sensor": "Optional. Without it, defrosting is detected from the climate entities (hvac_action \"defrosting\").",
+          "system_energy_sensor": "Optional, for multi-split with an outdoor unit (e.g. Smart M-Air 2026.12.2 or later): its \"Energy Usage Total\". Replaces the meters of the indoor units; consumption is counted once and split among running units.",
+          "system_current_sensor": "Optional: \"Operating Current\" of the outdoor unit. Replaces the indoor units' current for power and compressor starts."
         }
       }
     }
@@ -100,7 +108,7 @@
           },
           "data_description": {
             "name": "e.g. Bedroom",
-            "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
+            "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\". Not needed if the outdoor unit's meter is set in the settings.",
             "current_sensor": "Optional. Enables a current power reading in watts.",
             "climate_entity": "Required for multi-split: used to detect which indoor units are running.",
             "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading.",
@@ -119,7 +127,7 @@
           },
           "data_description": {
             "name": "e.g. Bedroom",
-            "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\".",
+            "energy_sensor": "Preferably the lifetime total, e.g. \"Energy Usage Total\". Not needed if the outdoor unit's meter is set in the settings.",
             "current_sensor": "Optional. Enables a current power reading in watts.",
             "climate_entity": "Required for multi-split: used to detect which indoor units are running.",
             "room_temp_sensor": "Optional, e.g. a thermometer in the room. Used instead of the unit's own (too high) reading.",
@@ -129,6 +137,9 @@
       },
       "abort": {
         "reconfigure_successful": "Saved."
+      },
+      "error": {
+        "energy_required": "Select an energy meter, or set the outdoor unit's meter in the settings first."
       }
     }
   },

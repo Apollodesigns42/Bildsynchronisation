@@ -18,6 +18,9 @@ CONF_GRID_SIGN = "grid_sign"
 CONF_HOUSE = "house_sensor"
 CONF_PV = "pv_sensor"
 CONF_FEED_IN = "feed_in"
+# Multisplit mit Außengerät (z. B. Smart M-Air ab 2026.12.2): ein Zähler und ein Betriebsstrom für alle
+CONF_SYSTEM_ENERGY = "system_energy_sensor"
+CONF_SYSTEM_CURRENT = "system_current_sensor"
 GRID_IMPORT_POSITIVE = "import_positive"
 GRID_EXPORT_POSITIVE = "export_positive"
 

@@ -48,6 +48,8 @@ from .const import (
     CONF_PRICE,
     CONF_PUMP,
     CONF_ROOM_TEMP,
+    CONF_SYSTEM_CURRENT,
+    CONF_SYSTEM_ENERGY,
     CONF_VOLTAGE,
     DEFAULT_COOL_BASE,
     DEFAULT_FEED_IN,
@@ -86,6 +88,12 @@ def _settings_schema(values: dict[str, Any]) -> vol.Schema:
             vol.Required(
                 CONF_MULTISPLIT, default=values.get(CONF_MULTISPLIT, False)
             ): BooleanSelector(),
+            _optional_entity(CONF_SYSTEM_ENERGY, values): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class="energy")
+            ),
+            _optional_entity(CONF_SYSTEM_CURRENT, values): EntitySelector(
+                EntitySelectorConfig(domain="sensor", device_class="current")
+            ),
             vol.Required(CONF_PRICE, default=values.get(CONF_PRICE, DEFAULT_PRICE)): _number(
                 0, 5, 0.001, "€/kWh"
             ),
@@ -134,7 +142,7 @@ def _unit_schema(values: dict[str, Any]) -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_NAME, default=values.get(CONF_NAME, "")): TextSelector(),
-            vol.Required(CONF_ENERGY, default=values.get(CONF_ENERGY, vol.UNDEFINED)): EntitySelector(
+            _optional_entity(CONF_ENERGY, values): EntitySelector(
                 EntitySelectorConfig(domain="sensor", device_class="energy")
             ),
             vol.Optional(
@@ -186,22 +194,37 @@ class KlimaverbrauchOptionsFlow(OptionsFlow):
 
 
 class KlimaanlageSubentryFlow(ConfigSubentryFlow):
+    def _errors(self, user_input: dict[str, Any]) -> dict[str, str]:
+        # Ohne Zähler des Außengeräts braucht jede Anlage ihren eigenen Energiezähler.
+        if not user_input.get(CONF_ENERGY) and not self._get_entry().options.get(CONF_SYSTEM_ENERGY):
+            return {CONF_ENERGY: "energy_required"}
+        return {}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        errors: dict[str, str] = {}
         if user_input is not None:
-            name = user_input.pop(CONF_NAME).strip() or "Klimaanlage"
-            return self.async_create_entry(title=name, data=user_input)
-        return self.async_show_form(step_id="user", data_schema=_unit_schema({}))
+            errors = self._errors(user_input)
+            if not errors:
+                name = user_input.pop(CONF_NAME).strip() or "Klimaanlage"
+                return self.async_create_entry(title=name, data=user_input)
+        return self.async_show_form(
+            step_id="user", data_schema=_unit_schema(user_input or {}), errors=errors
+        )
 
     async def async_step_reconfigure(
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         subentry = self._get_reconfigure_subentry()
+        errors: dict[str, str] = {}
         if user_input is not None:
-            name = user_input.pop(CONF_NAME).strip() or subentry.title
-            return self.async_update_and_abort(
-                self._get_entry(), subentry, title=name, data=user_input
-            )
+            errors = self._errors(user_input)
+            if not errors:
+                name = user_input.pop(CONF_NAME).strip() or subentry.title
+                return self.async_update_and_abort(
+                    self._get_entry(), subentry, title=name, data=user_input
+                )
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=_unit_schema({CONF_NAME: subentry.title, **subentry.data}),
+            data_schema=_unit_schema(user_input or {CONF_NAME: subentry.title, **subentry.data}),
+            errors=errors,
         )
