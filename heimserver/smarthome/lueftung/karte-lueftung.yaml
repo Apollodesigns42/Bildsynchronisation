@@ -1,0 +1,74 @@
+# Lüftungsübersicht (Lüftungsberater) – mit Außenwerten, die immer angezeigt werden.
+# Einfügen: Karte bearbeiten → „Code-Editor anzeigen“ → alles ersetzen → Speichern.
+#
+# ANPASSEN: die beiden Außensensoren in den zwei Zeilen mit „set t_out“ / „set rh_out“
+# (X-Sense draußen: Temperatur und Luftfeuchtigkeit).
+type: grid
+cards:
+  - type: heading
+    heading: Lüftungsübersicht
+    heading_style: title
+  - type: markdown
+    content: >
+      {%- set t_out = states('sensor.aussen_thermo_hygrometer_5_temperatur') | float(none) %}
+
+      {%- set rh_out = states('sensor.aussen_thermo_hygrometer_5_luftfeuchtigkeit') | float(none) %}
+
+      {%- if t_out is not none and rh_out is not none %}
+
+      {%- set e_out = rh_out / 100 * 6.112 * e ** (17.62 * t_out / (243.12 + t_out)) %}
+
+      {%- set rh20 = e_out / (6.112 * e ** (17.62 * 20 / 263.12)) * 100 %}
+
+      {%- set abs_out = 216.7 * e_out / (273.15 + t_out) %}
+
+      **🌡️ Außen:** {{ t_out | round(1) }} °C · {{ rh_out | round(0) | int }} % →
+      entspricht **{{ [rh20, 100] | min | round(0) | int }} % bei 20 °C**
+      ({{ abs_out | round(1) }} g/m³)
+
+      {%- else %}
+
+      **🌡️ Außen:** Sensor gerade nicht verfügbar
+
+      {%- endif %}
+
+
+      {%- set labels = {
+        'urgent': '🔴 dringend lüften',
+        'ventilate': '🟠 lüften',
+        'cool': '🔵 zum Kühlen lüften',
+        'not_needed': '🟢 nicht nötig',
+        'dont_ventilate': '⛔ nicht lüften',
+        'too_dry': '🟡 zu trocken'
+      } %}
+
+      {%- set aktiv = ['urgent', 'ventilate', 'cool'] %}
+
+      {%- set raeume = expand(integration_entities('lueftungsberater'))
+         | selectattr('domain', 'eq', 'sensor')
+         | selectattr('attributes.reason', 'defined')
+         | sort(attribute='name') | list %}
+
+      | Raum | Temp. | Feuchte | Fenster | Empfehlung | Dauer |
+
+      |:--|--:|--:|:-:|:--|--:|
+
+      {% for s in raeume -%}
+
+      {%- set a = s.attributes -%}
+
+      | {{ device_attr(s.entity_id, 'name') }} | {{ a.temperature ~ ' °C' if
+      a.temperature is defined else '–' }} | {{ a.humidity ~ ' %' if a.humidity
+      is defined else '–' }} | {{ '🪟 offen' if a.window_open == true else ('zu'
+      if a.window_open == false else '–') }} | {{ labels.get(s.state, s.state)
+      }} | {{ a.duration_min ~ ' min' if s.state in aktiv and a.duration_min
+      else '–' }} |
+
+      {% endfor %}
+
+      {% for s in raeume if s.state in aktiv + ['dont_ventilate'] -%}
+
+      **{{ device_attr(s.entity_id, 'name') }}:** {{ s.attributes.reason }}
+
+
+      {% endfor %}

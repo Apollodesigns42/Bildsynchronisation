@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Schimmelwächter",
+        "data": {
+          "outdoor_temp": "Outdoor temperature",
+          "outdoor_humidity": "Outdoor humidity"
+        },
+        "data_description": {
+          "outdoor_temp": "Determines how cold the outer walls get on the inside.",
+          "outdoor_humidity": "Optional. Adds \"outdoor absolute humidity\" and \"outdoor air at 20 °C\"."
+        },
+        "description": "Add rooms afterwards via \"Add room\"."
+      }
+    },
+    "abort": {
+      "already_configured": "Already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schimmelwächter",
+        "data": {
+          "outdoor_temp": "Outdoor temperature",
+          "outdoor_humidity": "Outdoor humidity"
+        },
+        "data_description": {
+          "outdoor_temp": "Determines how cold the outer walls get on the inside.",
+          "outdoor_humidity": "Optional. Adds \"outdoor absolute humidity\" and \"outdoor air at 20 °C\"."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "raum": {
+      "entry_type": "Room",
+      "initiate_flow": {
+        "user": "Add room"
+      },
+      "step": {
+        "user": {
+          "title": "Add room",
+          "data": {
+            "name": "Name",
+            "temp_sensor": "Room temperature",
+            "humidity_sensor": "Room humidity",
+            "window_sensors": "Windows",
+            "frsi": "Wall temperature factor (fRsi)"
+          },
+          "data_description": {
+            "name": "e.g. Bedroom",
+            "temp_sensor": "e.g. a thermo-hygrometer in the room",
+            "humidity_sensor": "Preferably the same device as the temperature.",
+            "window_sensors": "Optional: window contacts. Counts ventilations and their effect.",
+            "frsi": "How warm the coldest corner stays. Houses from about 2000: 0.75. DIN 4108 minimum: 0.70. Uninsulated old building: 0.60. Lower = more cautious."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit room",
+          "data": {
+            "name": "Name",
+            "temp_sensor": "Room temperature",
+            "humidity_sensor": "Room humidity",
+            "window_sensors": "Windows",
+            "frsi": "Wall temperature factor (fRsi)"
+          },
+          "data_description": {
+            "name": "e.g. Bedroom",
+            "temp_sensor": "e.g. a thermo-hygrometer in the room",
+            "humidity_sensor": "Preferably the same device as the temperature.",
+            "window_sensors": "Optional: window contacts. Counts ventilations and their effect.",
+            "frsi": "How warm the coldest corner stays. Houses from about 2000: 0.75. DIN 4108 minimum: 0.70. Uninsulated old building: 0.60. Lower = more cautious."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Saved."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "risk": {
+        "name": "Mould risk",
+        "state": {
+          "gering": "low",
+          "erhoeht": "raised",
+          "hoch": "high"
+        }
+      },
+      "wall_humidity": {
+        "name": "Wall surface humidity"
+      },
+      "wall_temp": {
+        "name": "Corner wall temperature"
+      },
+      "dew_point": {
+        "name": "Dew point"
+      },
+      "absolute_humidity": {
+        "name": "Absolute humidity"
+      },
+      "critical_today": {
+        "name": "Critical hours today"
+      },
+      "critical_7d": {
+        "name": "Critical hours 7-day mean"
+      },
+      "ventilations_today": {
+        "name": "Ventilations today"
+      },
+      "ventilation_time_today": {
+        "name": "Ventilation time today"
+      },
+      "outdoor_absolute": {
+        "name": "Absolute humidity"
+      },
+      "outdoor_at_20": {
+        "name": "Equivalent at 20 °C"
+      }
+    }
+  }
+}

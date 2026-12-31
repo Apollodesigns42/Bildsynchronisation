@@ -1,0 +1,125 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Schimmelwächter",
+        "data": {
+          "outdoor_temp": "Außentemperatur",
+          "outdoor_humidity": "Außen-Luftfeuchte"
+        },
+        "data_description": {
+          "outdoor_temp": "Bestimmt, wie kalt die Außenwände innen werden.",
+          "outdoor_humidity": "Optional. Ergibt die Sensoren „Außenluft absolut“ und „Außenluft bei 20 °C“."
+        },
+        "description": "Räume danach über „Raum hinzufügen“ anlegen."
+      }
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schimmelwächter",
+        "data": {
+          "outdoor_temp": "Außentemperatur",
+          "outdoor_humidity": "Außen-Luftfeuchte"
+        },
+        "data_description": {
+          "outdoor_temp": "Bestimmt, wie kalt die Außenwände innen werden.",
+          "outdoor_humidity": "Optional. Ergibt die Sensoren „Außenluft absolut“ und „Außenluft bei 20 °C“."
+        }
+      }
+    }
+  },
+  "config_subentries": {
+    "raum": {
+      "entry_type": "Raum",
+      "initiate_flow": {
+        "user": "Raum hinzufügen"
+      },
+      "step": {
+        "user": {
+          "title": "Raum hinzufügen",
+          "data": {
+            "name": "Name",
+            "temp_sensor": "Raumtemperatur",
+            "humidity_sensor": "Luftfeuchte im Raum",
+            "window_sensors": "Fenster",
+            "frsi": "Wand-Temperaturfaktor (fRsi)"
+          },
+          "data_description": {
+            "name": "z. B. Schlafzimmer",
+            "temp_sensor": "z. B. X-Sense im Raum",
+            "humidity_sensor": "Am besten derselbe Sensor wie die Temperatur.",
+            "window_sensors": "Optional: Fensterkontakte oder „Fenster offen“ vom Fensterwächter. Zählt Lüftungen und ihre Wirkung.",
+            "frsi": "Wie warm die kälteste Ecke bleibt. Haus ab etwa 2000 (Poroton): 0,75. Mindeststandard nach DIN 4108: 0,70. Altbau ungedämmt: 0,60. Kleiner = vorsichtiger, z. B. für Ecken hinter Schränken."
+          }
+        },
+        "reconfigure": {
+          "title": "Raum ändern",
+          "data": {
+            "name": "Name",
+            "temp_sensor": "Raumtemperatur",
+            "humidity_sensor": "Luftfeuchte im Raum",
+            "window_sensors": "Fenster",
+            "frsi": "Wand-Temperaturfaktor (fRsi)"
+          },
+          "data_description": {
+            "name": "z. B. Schlafzimmer",
+            "temp_sensor": "z. B. X-Sense im Raum",
+            "humidity_sensor": "Am besten derselbe Sensor wie die Temperatur.",
+            "window_sensors": "Optional: Fensterkontakte oder „Fenster offen“ vom Fensterwächter. Zählt Lüftungen und ihre Wirkung.",
+            "frsi": "Wie warm die kälteste Ecke bleibt. Haus ab etwa 2000 (Poroton): 0,75. Mindeststandard nach DIN 4108: 0,70. Altbau ungedämmt: 0,60. Kleiner = vorsichtiger, z. B. für Ecken hinter Schränken."
+          }
+        }
+      },
+      "abort": {
+        "reconfigure_successful": "Gespeichert."
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "risk": {
+        "name": "Schimmelrisiko",
+        "state": {
+          "gering": "gering",
+          "erhoeht": "erhöht",
+          "hoch": "hoch"
+        }
+      },
+      "wall_humidity": {
+        "name": "Feuchte an der Wand"
+      },
+      "wall_temp": {
+        "name": "Wandtemperatur Ecke"
+      },
+      "dew_point": {
+        "name": "Taupunkt"
+      },
+      "absolute_humidity": {
+        "name": "Absolute Feuchte"
+      },
+      "critical_today": {
+        "name": "Kritische Stunden heute"
+      },
+      "critical_7d": {
+        "name": "Kritische Stunden 7-Tage-Mittel"
+      },
+      "ventilations_today": {
+        "name": "Lüftungen heute"
+      },
+      "ventilation_time_today": {
+        "name": "Lüftungsdauer heute"
+      },
+      "outdoor_absolute": {
+        "name": "Absolute Feuchte"
+      },
+      "outdoor_at_20": {
+        "name": "Entspricht bei 20 °C"
+      }
+    }
+  }
+}

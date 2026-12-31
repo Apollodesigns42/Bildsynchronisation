@@ -1,0 +1,35 @@
+# Schimmelwächter – Übersicht aller Räume. Findet die Räume automatisch.
+# Einfügen: Dashboard → Stift → „+ Karte hinzufügen“ → „Manuell“ → alles ersetzen → Speichern.
+type: markdown
+title: Schimmelgefahr
+content: >
+  {%- set ampel = {'gering': '🟢 gering', 'erhoeht': '🟡 erhöht', 'hoch': '🔴 hoch'} %}
+
+  {%- set raeume = expand(integration_entities('schimmelwaechter'))
+     | selectattr('attributes.feuchte_wand', 'defined')
+     | sort(attribute='name') | list %}
+
+  | Raum | Risiko | Wand | krit. heute | Ø 7 Tage | Lüftungen |
+
+  |:--|:--|--:|--:|--:|--:|
+
+  {% for s in raeume -%}
+
+  {%- set a = s.attributes -%}
+
+  | {{ device_attr(s.entity_id, 'name') | replace('Schimmelwächter ', '') }} | {{ ampel.get(s.state, '–') }} |
+  {{ (a.feuchte_wand | round(0) | int ~ ' %') if a.feuchte_wand is not none else '–' }} |
+  {{ a.kritische_stunden_heute }} h | {{ (a.kritische_stunden_7_tage ~ ' h') if a.kritische_stunden_7_tage is not none else '–' }} |
+  {{ a.lueftungen_heute if a.lueftungen_heute is not none else '–' }} |
+
+  {% endfor %}
+
+  {% for s in raeume if s.attributes.hinweise -%}
+
+  **{{ device_attr(s.entity_id, 'name') | replace('Schimmelwächter ', '') }}:** {{ s.attributes.hinweise | join(' ') }}
+
+
+  {% endfor %}
+
+  <small>„Wand“ = geschätzte Feuchte an der kältesten Stelle (Außenecke). Kritisch ab 80 %,
+  bedenklich ab etwa 12 kritischen Stunden pro Tag über mehrere Tage.</small>

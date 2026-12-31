@@ -67,7 +67,7 @@ Handy/Browser ──HTTPS──► VPS (IONOS)  ══ WireGuard-Tunnel ══�
 | `heimserver/adguard/` | Mini-PC | AdGuard Home (nur Heimnetz): `docker-compose.yml` + `install.sh` |
 | `vps/uptime-kuma/` | VPS | Uptime Kuma: überwacht alle Dienste von außen |
 | `heimserver/passwoerter/` | Mini-PC | Vaultwarden: `docker-compose.yml`, `install.sh`, `registrierung.sh` |
-| `heimserver/smarthome/` | Mini-PC | Home Assistant: `docker-compose.yml` + `install.sh`, eigene Integrationen `klimaverbrauch/`, `pvauswertung/`, `miningmonitor/`, `fensterwaechter/` |
+| `heimserver/smarthome/` | Mini-PC | Home Assistant: `docker-compose.yml` + `install.sh`, eigene Integrationen `klimaverbrauch/`, `pvauswertung/`, `miningmonitor/`, `fensterwaechter/`, `schimmelwaechter/`; Karten in `waermepumpe/`, `lueftung/` |
 | `heimserver/startseite/` | Mini-PC | Homepage (nur Heimnetz): `docker-compose.yml` + `install.sh` |
 | `heimserver/tunnel.sh` | Mini-PC | Spielt die WireGuard-Konfiguration ein |
 | `heimserver/backup.sh` | Mini-PC | Nächtliches verschlüsseltes Backup (Fotos, Cloud, Dokumente) auf die Storage Box |
@@ -366,6 +366,7 @@ Stromverbrauch der Klimaanlagen (aktuell, Tag/Monat/Jahr, Kosten, Verbrauch je G
 Außerdem [`heimserver/smarthome/pvauswertung/`](heimserver/smarthome/pvauswertung/README.md) – PV-Monatsbilanz, Speicher-SOH, String-Vergleich.
 Und [`heimserver/smarthome/miningmonitor/`](heimserver/smarthome/miningmonitor/README.md) – Bitaxe/NerdQAxe: Hashrate, Verbrauch, Blockchance, Hinweise.
 Und [`heimserver/smarthome/fensterwaechter/`](heimserver/smarthome/fensterwaechter/README.md) – Heizung/Klima bei offenem Fenster pausieren (Ersatz für Tado Auto-Assist).
+Und [`heimserver/smarthome/schimmelwaechter/`](heimserver/smarthome/schimmelwaechter/README.md) – Schimmelrisiko je Raum aus Raumklima, Außentemperatur und Lüften.
 
 **Lokaler Sprachassistent und Musik** (`heimserver/sprache/`): Whisper (Spracherkennung, Deutsch), Piper (Sprachausgabe)
 und Music Assistant (Musik, Internetradio) für die Home Assistant Voice Preview Edition – alles lokal, ohne Cloud.

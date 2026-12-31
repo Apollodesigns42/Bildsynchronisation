@@ -1,0 +1,23 @@
+# Push-Nachricht, wenn das Schimmelrisiko eines Raums auf „hoch“ steigt (höchstens einmal am Tag je Raum).
+# Einfügen: Einstellungen → Automatisierungen → Neu → ⋮ → In YAML bearbeiten → alles ersetzen.
+# Entitäts-IDs prüfen (Einstellungen → Entitäten → „schimmelrisiko“ suchen).
+alias: "Schimmelwächter: Warnung"
+mode: queued
+triggers:
+  - trigger: state
+    entity_id:
+      - sensor.schimmelwachter_schlafzimmer_schimmelrisiko
+      - sensor.schimmelwachter_kinderzimmer_schimmelrisiko
+      - sensor.schimmelwachter_badezimmer_schimmelrisiko
+    to: hoch
+conditions:
+  - condition: template
+    value_template: >
+      {{ trigger.from_state is not none and trigger.from_state.state not in ['unavailable', 'unknown'] }}
+actions:
+  - action: notify.mobile_app_note_12_pro
+    data:
+      title: "🍄 Schimmelgefahr: {{ device_attr(trigger.entity_id, 'name') | replace('Schimmelwächter ', '') }}"
+      message: >-
+        {{ state_attr(trigger.entity_id, 'kritische_stunden_7_tage') }} kritische Stunden pro Tag im Schnitt.
+        {{ state_attr(trigger.entity_id, 'hinweise') | join(' ') }}
