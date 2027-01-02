@@ -3,7 +3,10 @@
 #
 # ANPASSEN: die beiden Außensensoren in den zwei Zeilen mit „set t_out“ / „set rh_out“
 # (X-Sense draußen: Temperatur und Luftfeuchtigkeit).
-type: grid
+# vertical-stack statt grid: sonst landet der Text in einer schmalen Rasterspalte.
+type: vertical-stack
+grid_options:
+  columns: full
 cards:
   - type: heading
     heading: Lüftungsübersicht

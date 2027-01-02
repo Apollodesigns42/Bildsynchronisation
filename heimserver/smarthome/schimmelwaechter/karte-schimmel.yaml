@@ -1,6 +1,8 @@
 # Schimmelwächter – Übersicht aller Räume. Findet die Räume automatisch.
 # Einfügen: Dashboard → Stift → „+ Karte hinzufügen“ → „Manuell“ → alles ersetzen → Speichern.
 type: markdown
+grid_options:
+  columns: full
 title: Schimmelgefahr
 content: >
   {%- set ampel = {'gering': '🟢 gering', 'erhoeht': '🟡 erhöht', 'hoch': '🔴 hoch'} %}
